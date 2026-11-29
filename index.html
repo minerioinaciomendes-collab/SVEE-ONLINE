@@ -195,14 +195,60 @@ async function saveRoster(){
  await loadRosters();
 }
 async function loadSelectedRoster(){
- if(!sb||!session)return;
- const cid=v('centre'),cl=v('grade'),jn=Number(v('jury'));
- const row=rosterRows.find(r=>r.centre_id===cid&&r.class_id===cl&&Number(r.jury_number)===jn);
- el('ph').value=row?row.proposed_h:'';
- el('pm').value=row?row.proposed_m:'';
- if(row){el('launchMsg').textContent='Propostos carregados do cadastro central: H '+row.proposed_h+', M '+row.proposed_m+'.';}
- else if(cid&&cl&&jn){el('launchMsg').textContent='A Central ainda não cadastrou os propostos deste júri. O lançamento fica bloqueado.'}
- validateEntryForm();
+  if(!sb||!session)return;
+
+  const cid=String(v('centre')||'').trim();
+  const cl=String(v('grade')||'').trim();
+  const jn=Number(v('jury'));
+
+  el('ph').value='';
+  el('pm').value='';
+
+  if(!cid||!cl||!jn){
+    validateEntryForm();
+    return;
+  }
+
+  el('launchMsg').textContent='A consultar os propostos deste júri...';
+
+  try{
+    const q=await sb.from('jury_rosters')
+      .select('id,class_id,centre_id,jury_number,proposed_h,proposed_m')
+      .eq('centre_id',cid)
+      .eq('class_id',cl)
+      .eq('jury_number',jn)
+      .limit(1);
+
+    if(q.error){
+      el('launchMsg').textContent=
+        'Não foi possível carregar os propostos: '+q.error.message;
+      validateEntryForm();
+      return;
+    }
+
+    const row=(q.data||[])[0];
+
+    if(!row){
+      el('launchMsg').textContent=
+        'Não existem propostos cadastrados para este centro, classe e júri.';
+      validateEntryForm();
+      return;
+    }
+
+    el('ph').value=row.proposed_h??'';
+    el('pm').value=row.proposed_m??'';
+
+    el('launchMsg').textContent=
+      'Propostos carregados automaticamente: H '+row.proposed_h+
+      ', M '+row.proposed_m+'.';
+
+    validateEntryForm();
+
+  }catch(err){
+    el('launchMsg').textContent=
+      'Erro de comunicação ao consultar os propostos: '+err.message;
+    validateEntryForm();
+  }
 }
 
 async function saveEntry(){if(!session||!profile){el('launchMsg').textContent='Entre no sistema primeiro.';return}const validation=validateEntryForm();if(validation.length){el('launchMsg').textContent=validation[0];return}let centreId=v('centre'),centre=centres.find(c=>c.id===centreId),juryNumber=Number(v('jury'));if(!centre||!v('date')||!juryNumber||!v('grade')||!v('subject')){el('launchMsg').textContent='Preencha data, centro, júri, classe e disciplina.';return}let juryRecord=juries.find(j=>j.centre_id===centre.id&&j.class_id===v('grade')&&Number(j.jury_number)===juryNumber);if(!juryRecord){el('launchMsg').textContent='O júri seleccionado não está atribuído a este centro/subcentro e à classe escolhida.';return}if(el('ph').value===''||el('pm').value===''){el('launchMsg').textContent='Não existe cadastro central dos propostos para este júri. Contacte a Central.';return}let ph=Number(el('ph').value),pm=Number(el('pm').value),ah=Number(el('ah').value),am=Number(el('am').value);if(ah>ph||am>pm){el('launchMsg').textContent='Presentes não podem exceder propostos.';return}
