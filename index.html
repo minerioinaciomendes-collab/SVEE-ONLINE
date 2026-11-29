@@ -157,11 +157,25 @@ function refreshRosterJuries(){
 }
 el('rosterClass')?.addEventListener('change',refreshRosterJuries);
 el('rosterCentre')?.addEventListener('change',refreshRosterJuries);
-async function loadRosters(){
- if(!sb||!session)return;
- const q=await sb.from('jury_rosters').select('id,class_id,centre_id,jury_number,proposed_h,proposed_m').order('jury_number');
- if(q.error){if(el('rosterMsg'))el('rosterMsg').textContent='Cadastro ainda não disponível. Execute o SQL complementar: '+q.error.message;rosterRows=[];return}
- rosterRows=q.data||[];renderRosterTable();await loadSelectedRoster();
+renderRosterTable();
+
+    if(el('launchMsg')){
+      el('launchMsg').textContent=
+        'Propostos carregados. Registos encontrados: '+rosterRows.length+'.';
+    }
+
+    await loadSelectedRoster();
+
+  }catch(err){
+    rosterRows=[];
+
+    const msg='Falha ao carregar propostos: '+err.message;
+
+    if(el('launchMsg'))el('launchMsg').textContent=msg;
+    if(el('rosterMsg'))el('rosterMsg').textContent=msg;
+
+    renderRosterTable();
+  }
 }
 function renderRosterTable(){
  if(!el('rosterTable')||!profile||profile.role!=='central')return;
