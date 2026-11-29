@@ -121,9 +121,10 @@ async function refresh(){
     juries=[];populateJuries();
     el('launchMsg').textContent='Centros carregados ('+centres.length+'), mas não foi possível carregar júris: '+j.error.message+'. Verifique a política SELECT/RLS da tabela juries.';return
   }
-  juries=j.data||[];populateJuries();
-  await loadRegistries();
-  populateJuries();
+juries=j.data||[];populateJuries();
+await loadRegistries();
+if(profile&&profile.role==='subcentre')await loadRosters();
+populateJuries();
   let r=await sb.from('exam_entries').select('*').order('exam_date',{ascending:false});
   if(r.error){el('launchMsg').textContent='Centros e júris carregados, mas houve erro ao consultar exam_entries: '+r.error.message;return}
   entries=r.data||[];
