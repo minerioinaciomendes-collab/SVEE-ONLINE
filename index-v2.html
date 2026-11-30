@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SVEE Online — Estatística de Exames (Versão 2)</title>
+<style>
+:root{--n:#153a60;--b:#236a9e;--bg:#f2f5f8;--line:#cbd5df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Arial;color:#1e2934}
+header{background:var(--n);color:#fff;padding:18px 22px;display:none} body.session-active header{display:block} body.session-active nav{display:flex}h1{font-size:22px;margin:0 0 6px}header p{margin:0}
+nav{display:none;gap:8px;flex-wrap:wrap;padding:12px;background:white;border-bottom:1px solid var(--line)}
+button{border:0;border-radius:5px;background:var(--b);color:white;padding:9px 13px;font-weight:bold;cursor:pointer}button.alt{background:#667789}button.red{background:#a33232}
+main{max-width:1300px;margin:18px auto;padding:0 14px}.card{background:white;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 14px;color:var(--n);font-size:18px}.grid{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:10px}
+label{display:block;font-weight:bold;font-size:12px;margin-bottom:5px;color:#4a5a69}
+input,select{width:100%;padding:9px;border:1px solid #bcc8d3;border-radius:5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.stat{background:#eaf2f8;padding:12px;border-radius:6px}.stat strong{display:block;font-size:24px;color:var(--n)}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-size:12px}th,td{border:1px solid #c6d0da;padding:7px;text-align:center}th{background:#e5edf4}.left{text-align:left}.hidden{display:none}.message{padding:10px;background:#fff4d9;border:1px solid #ead08a;border-radius:5px;margin:10px 0}.small{font-size:12px;color:#667788}
+ .report-centres{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"sc1 basic" "sc1 nacala" "feminina general";gap:5px;align-items:start}.report-column{display:contents}.report-sc1{grid-area:sc1}.report-basic{grid-area:basic}.report-feminina{grid-area:feminina}.report-nacala{grid-area:nacala}.report-general{grid-area:general;align-self:start}.report-extra{grid-column:1 / -1}.centre-block{border:1px solid #222;padding:3px;break-inside:avoid}.centre-block h3{font-size:8px;margin:2px 0;text-align:left;font-weight:bold}.centre-table{width:100%;border-collapse:collapse;font-size:8px;table-layout:fixed}.centre-table th,.centre-table td{border:1px solid #222;padding:2px;text-align:center}.centre-table th{background:#e8edf2}.centre-table .subtotal td{font-weight:bold;background:#eee}.summary-table{width:100%;border-collapse:collapse;margin-top:7px;font-size:8px;table-layout:fixed}.summary-table th,.summary-table td{border:1px solid #222;padding:2px;text-align:center}.summary-table th{background:#e8edf2}.summary-table .total td{font-weight:bold;background:#dce8f1}.print-top{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:6px;align-items:start;margin-bottom:5px}.report-emblem{width:44px;height:44px;margin:0 auto 2px}.report-emblem img{width:100%;height:100%;object-fit:contain}.director-visto{border:1px solid #222;padding:4px;text-align:center;font-size:8px;min-height:42px}.director-visto strong{display:block;font-size:9px;margin-bottom:4px}.director-visto .line{border-top:1px solid #222;margin-top:18px;padding-top:2px}.dap-signature{text-align:center;font-size:9px;margin:2mm auto 0;width:100%;}.dap-signature .line{border-top:1px solid #222;margin:0 auto 2px;width:68%;padding-top:3px;max-width:90mm}.report-head{text-align:center;line-height:1.2;margin:0}.report-head h2{margin:3px 0;font-size:15px}.report-head .institution{font-weight:bold;font-size:11px}.report-head .meta{font-size:9px;margin-top:3px}.dap-box{padding:4px;text-align:center;font-size:9px;min-height:55px}.dap-box strong{display:block;font-size:10px;margin-bottom:5px}.dap-box .signature-line{border-top:1px solid #222;margin-top:30px;padding-top:3px}.report-foot{font-size:7px;text-align:left;margin-top:3px}
+@media(max-width:780px){.grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.blocks{grid-template-columns:1fr}}
+@media print {
+ @page { size: A4 landscape; margin: 30mm 5mm 5mm 5mm; }
+ html,body { width:100%; margin:0!important; padding:0!important; background:#fff!important; }
+ body { font: 7pt Arial,sans-serif!important; color:#000!important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+ header,nav,.no-print,#login,#launch,#records,#dash,#setup,#admin { display:none!important; }
+ body.central-print main { width:100%!important; max-width:none!important; margin:0!important; padding:0!important; }
+ body.central-print #report { display:block!important; width:100%!important; margin:0!important; padding:0!important; border:0!important; box-shadow:none!important; }
+ body.central-print #printArea { width:100%!important; max-width:none!important; margin:0!important; padding:0!important; zoom:0.84!important; }
+ #printArea * { box-sizing:border-box!important; }
+ .print-top { display:grid!important; grid-template-columns:minmax(0,1fr) 34mm!important; gap:2mm!important; align-items:start!important; margin:0 0 3mm!important; }
+ .report-head { text-align:center!important; line-height:1.12!important; font-size:7pt!important; }
+ .report-emblem { width:17mm!important; height:17mm!important; margin:0 auto 1mm!important; }
+ .report-emblem img { max-width:100%!important; max-height:100%!important; width:auto!important; height:auto!important; object-fit:contain!important; }
+ .report-head .institution { font-size:8pt!important; font-weight:bold!important; }
+ .report-head h2 { font-size:11pt!important; margin:1.5mm 0!important; }
+ .report-head .meta { font-size:7pt!important; margin-top:1mm!important; }
+ .director-visto { font-size:6.5pt!important; padding:2mm!important; min-height:19mm!important; }
+ .director-visto strong { font-size:7pt!important; }
+ .director-visto .line { margin-top:5mm!important; white-space:nowrap!important; }
+ .director-visto div:last-child { white-space:nowrap!important; font-size:6pt!important; }
+ .report-centres { display:grid!important; width:100%!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important; grid-template-areas:"sc1 basic" "sc1 nacala" "feminina general"!important; grid-auto-flow:row!important; align-items:start!important; gap:2mm 3mm!important; margin:0!important; }
+ .report-column { display:contents!important; }
+ .report-sc1 { grid-area:sc1!important; }.report-basic { grid-area:basic!important; }.report-feminina { grid-area:feminina!important; margin-top:-2mm!important; }.report-nacala { grid-area:nacala!important; margin-top:-2mm!important; }.report-general { grid-area:general!important; align-self:start!important; }
+ .centre-block { width:100%!important; min-width:0!important; padding:1mm!important; margin:0!important; border:1px solid #222!important; break-inside:avoid!important; page-break-inside:avoid!important; }
+ .centre-block h3 { font-size:7pt!important; margin:0 0 1mm!important; line-height:1.1!important; text-align:center!important; }
+ .centre-table,.summary-table { width:100%!important; border-collapse:collapse!important; table-layout:fixed!important; margin:0!important; font-size:6.5pt!important; }
+ .centre-table th,.centre-table td,.summary-table th,.summary-table td { border:1px solid #222!important; font-size:6.5pt!important; padding:1mm!important; line-height:1.1!important; text-align:center!important; overflow-wrap:anywhere!important; }
+ .centre-table th,.summary-table th { background:#e8edf2!important; }
+ .subtotal td,.total td { font-weight:bold!important; background:#eee!important; }
+ .report-general h3 { font-size:7.5pt!important; margin:1mm 0!important; }
+ .report-foot { font-size:6pt!important; margin-top:1mm!important; }
+ .dap-signature { width:100%!important; text-align:center!important; grid-column:1 / -1!important; margin:4mm auto 0!important; min-height:0!important; line-height:1.2!important; font-size:7pt!important; break-inside:avoid!important; page-break-inside:avoid!important; }
+ .dap-line { display:block!important; width:45mm!important; border-top:1px solid #222!important; height:1px!important; margin:1mm auto!important; }
+ .dap-title,.dap-name,.dap-specialty { text-align:center!important; margin:0.5mm!important; }
+ #printArea,.report-centres { break-inside:auto!important; page-break-inside:auto!important; }
+ .print-top,.centre-block,.report-general,.dap-signature { break-inside:avoid!important; page-break-inside:avoid!important; }
+ .report-centres { margin-top:0!important; }
+}
+</style>
+</head>
+<body>
+<header><h1>SVEE Online</h1><p>Sistema de Estatística de Realização de Exames — Base central da escola</p></header>
+<nav class="no-print">
+<button onclick="section('dash')">Painel geral</button><button onclick="section('launch')">Lançar dados</button><button onclick="section('records')">Registos</button><button id="reportNav" class="hidden" onclick="section('report')">Relatório diário / imprimir</button><button id="adminNav" class="hidden" onclick="section('admin')">Registar classes/disciplinas</button><button class="alt" onclick="logout()">Terminar sessão</button>
+</nav>
+<main>
+
+<section id="login" class="card">
+<div style="text-align:center;padding:18px 10px"><h2 style="font-size:1.7em;margin-bottom:5px">SVEE Online</h2><p><strong>Sistema de Visualização de Estatística de Exames</strong></p><p>Plataforma para registo, consulta e acompanhamento dos dados estatísticos da realização de exames.</p><p><strong>Autentique-se para aceder às funcionalidades autorizadas.</strong></p></div>
+<h3>Autenticação</h3><div class="grid"><div><label>E-mail</label><input id="email" type="email" autocomplete="username"></div><div><label>Palavra-passe</label><input id="password" type="password" autocomplete="current-password"></div></div>
+<div class="actions"><button onclick="login()">Entrar</button></div><div id="loginMsg" class="message">Introduza as suas credenciais de acesso.</div>
+</section>
+<section id="dash" class="card hidden"><div id="welcomeBox" style="padding:12px;border:1px solid #d7e5df;border-radius:10px;margin-bottom:14px"><h2 id="welcomeTitle">Bem-vindo à SVEE Online!</h2><p id="welcomeText">Seleccione uma opção de trabalho autorizada.</p></div><h2>Estatística geral da escola</h2><div class="stats"><div class="stat">Propostos<strong id="sP">0</strong></div><div class="stat">Presentes<strong id="sA">0</strong></div><div class="stat">Faltosos<strong id="sF">0</strong></div><div class="stat">Júris<strong id="sJ">0</strong></div></div><h3>Resumo por disciplina</h3><div id="dashTable"></div><p class="small">O centro de exames vê todos os dados; cada subcentro vê apenas os seus lançamentos, conforme o perfil atribuído.</p></section>
+<section id="launch" class="card hidden"><h2>Lançamento por júri e disciplina</h2><div class="grid">
+<div><label>Data do exame</label><input id="date" type="date"></div><div><label>Centro/subcentro</label><select id="centre"><option value="">A carregar centros...</option></select></div><div><label>Júri</label><select id="jury" disabled><option value="">Seleccione primeiro o centro/subcentro</option></select></div><div><label>Classe</label><select id="grade"><option value="">Seleccione a classe</option></select></div><div><label>Disciplina</label><select id="subject"><option value="">Seleccione a disciplina</option></select></div>
+<div><label>Propostos H (cadastro central)</label><input id="ph" type="number" min="0" step="1" value="0" readonly></div><div><label>Propostas M (cadastro central)</label><input id="pm" type="number" min="0" step="1" value="0" readonly></div><div><label>Presentes H</label><input id="ah" type="number" min="0" step="1" value="0" oninput="validateEntryForm()"></div><div><label>Presentes M</label><input id="am" type="number" min="0" step="1" value="0" oninput="validateEntryForm()"></div></div>
+<div class="actions"><button type="button" class="alt" onclick="refresh()">Carregar/actualizar centros</button><button id="sendEntryBtn" onclick="saveEntry()">Enviar para a base central</button><button class="alt" onclick="clearForm()">Limpar</button></div><div id="launchMsg" class="message">Os dados serão enviados para a base de dados online.</div></section>
+<section id="records" class="card hidden"><h2>Registos recebidos</h2><div id="recordsTable"></div></section>
+<section id="admin" class="card hidden"><h2>Administração — classes e disciplinas</h2><p class="small">Apenas o perfil central pode criar, activar ou desactivar opções. As opções desactivadas deixam de aparecer nos novos lançamentos; os exames antigos permanecem intactos.</p><div class="grid"><div><label>Nova classe</label><input id="newClass" placeholder="Ex.: 10.ª Classe"></div><div class="actions" style="align-items:end"><button onclick="addRegistry('exam_classes','newClass','classesMsg')">Registar classe</button></div><div><label>Classe da disciplina</label><select id="subjectClass"><option value="">Seleccione a classe</option></select></div><div><label>Nova disciplina</label><input id="newSubject" placeholder="Ex.: Matemática"></div><div class="actions" style="align-items:end"><button onclick="addSubject()">Registar disciplina</button></div></div><div id="classesMsg" class="message">Classes registadas.</div><div id="classesList"></div><div id="subjectsMsg" class="message">Disciplinas registadas.</div><div id="subjectsList"></div><hr><h2>Cadastro central dos alunos propostos</h2><p class="small">Registe uma única vez os propostos por classe, centro/subcentro e júri. Os dados serão carregados automaticamente nos lançamentos.</p><div class="grid"><div><label>Classe</label><select id="rosterClass"></select></div><div><label>Centro/subcentro</label><select id="rosterCentre"></select></div><div><label>Júri</label><select id="rosterJury"></select></div><div><label>Propostos H</label><input id="rosterH" type="number" min="0" step="1" value="0"></div><div><label>Propostas M</label><input id="rosterM" type="number" min="0" step="1" value="0"></div></div><div class="actions"><button onclick="saveRoster()">Guardar cadastro do júri</button><button class="alt" onclick="loadRosters()">Actualizar cadastro</button></div><div id="rosterMsg" class="message">Seleccione classe, centro e júri.</div><div id="rosterTable"></div><div class="actions"><button class="alt" onclick="loadRegistries()">Actualizar listas</button></div></section>
+<section id="report" class="card hidden"><div class="no-print"><h2>Relatório diário por disciplina</h2><div class="grid"><div><label>Data de realização</label><input id="fd" type="date" onchange="report()"></div><div><label>Disciplina</label><select id="fs" onchange="report()"><option value="">Todas as disciplinas registadas</option></select></div><div><label>Classe</label><select id="fg" onchange="report()"><option value="">Todas</option><option value="6ª">6ª</option><option value="9ª">9ª</option></select></div><div><label>Ano lectivo</label><select id="fy" onchange="report()"><option value="2026" selected>2026</option></select></div></div><div class="actions"><button id="printAtSedeBtn" class="hidden" onclick="printReport()">Imprimir na sede</button><button class="alt" onclick="refresh()">Actualizar dados</button></div></div><div id="printArea"></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+
+// Restauracao de sessao apos carregamento da configuracao
+async function restoreAuthSession(){if(!sb)return;try{const {data,error}=await sb.auth.getSession();if(error){el('loginMsg').textContent='Não foi possível restaurar a sessão: '+error.message;return}if(data&&data.session){const last=Number(localStorage.getItem(SESSION_ACTIVITY_KEY)||0);if(!last||Date.now()-last>=SESSION_IDLE_LIMIT){await logout();el('loginMsg').textContent='Sessão encerrada por segurança após 10 minutos fora/inactividade. Autentique-se novamente.';return}lastUserActivity=last;await activateSession(data.session)}}catch(e){el('loginMsg').textContent='Falha ao restaurar sessão: '+(e?.message||'erro desconhecido')}}
+let sb=null,session=null,profile=null,centres=[],juries=[],entries=[],classesList=[],subjectsList=[],rosterRows=[];
+const el=id=>document.getElementById(id),v=id=>el(id).value.trim(),n=id=>Math.max(0,Number(el(id).value||0));
+function section(id){if(['dash','launch','records','admin','report'].includes(id)&&(!session||!profile)){id='login'}if((id==='admin'||id==='report')&&(!profile||profile.role!=='central')){el('loginMsg').textContent='Acesso restrito: esta funcionalidade está disponível apenas para o utilizador central.';id='dash'}document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));el(id).classList.remove('hidden');if(id==='admin')loadRegistries();if(id==='report')report();if(id==='launch'){if(!session){el('launchMsg').textContent='Entre no sistema para carregar os centros e subcentros.'}else{refresh()}}}
+function connectSavedConfig(){const u='https://fvihohuvsyuljscagkga.supabase.co',k='sb_publishable_-N8i0vTvHh_69bqKRd69Xg_D364TTMr';try{sb=supabase.createClient(u,k);return true}catch(e){el('loginMsg').textContent='Não foi possível iniciar a ligação ao serviço.';return false}}
+async function activateSession(sess){if(!sess||!sess.user){session=null;profile=null;document.body.classList.remove("session-active");section('login');return}session=sess;document.body.classList.add("session-active");lastUserActivity=Date.now();localStorage.setItem(SESSION_ACTIVITY_KEY,String(lastUserActivity));scheduleIdleSessionTimer();let p=await sb.from('profiles').select('role,centre_id,full_name').eq('id',session.user.id).single();if(p.error||!p.data){profile=null;document.body.classList.remove("session-active");el('loginMsg').textContent=p.error?'Erro ao carregar perfil ('+(p.error.code||'sem código')+'): '+p.error.message:'Conta sem perfil associado. Contacte o administrador.';section('login');return}profile=p.data;const central=profile.role==='central';el('welcomeTitle').textContent='Bem-vindo à SVEE Online, '+(profile.full_name||session.user.email)+'!';el('welcomeText').textContent=central?'Perfil Central: pode acompanhar os dados globais, administrar classes e disciplinas, cadastrar os propostos por júri e consultar/imprimir relatórios.':'Perfil de Subcentro: pode lançar e consultar os registos do seu centro/subcentro. O cadastro dos propostos e a administração central são reservados à Central.';document.body.classList.toggle('central-print',central);el('adminNav').classList.toggle('hidden',!central);el('reportNav').classList.toggle('hidden',!central);el('printAtSedeBtn').classList.toggle('hidden',!central);el('loginMsg').textContent='Sessão iniciada: '+(profile.full_name||session.user.email)+' — '+profile.role;await refresh();section('dash')}
+async function login(){if(!sb){el('loginMsg').textContent='Configure primeiro a ligação.';return}let {data,error}=await sb.auth.signInWithPassword({email:v('email'),password:v('password')});if(error){el('loginMsg').textContent=error.message;return}await activateSession(data.session)}
+async function logout(){cancelIdleSessionTimer();localStorage.removeItem(SESSION_ACTIVITY_KEY);if(sb)await sb.auth.signOut();session=null;profile=null;document.body.classList.remove('central-print','session-active');el('adminNav').classList.add('hidden');el('reportNav').classList.add('hidden');el('printAtSedeBtn').classList.add('hidden');section('login')}
+function totals(a){return a.reduce((t,r)=>{t.ph+=r.proposed_h;t.pm+=r.proposed_m;t.ah+=r.present_h;t.am+=r.present_m;t.fh+=r.proposed_h-r.present_h;t.fm+=r.proposed_m-r.present_m;return t},{ph:0,pm:0,ah:0,am:0,fh:0,fm:0})}
+function validateEntryForm(){const ids=['ph','pm','ah','am'],vals={};let issues=[];for(const id of ids){const raw=el(id).value;if(raw===''){issues.push('Preencha todos os campos numéricos.');continue}const x=Number(raw);if(!Number.isFinite(x)||!Number.isInteger(x)){issues.push('Os valores devem ser números inteiros.');continue}if(x<0){issues.push('Não são permitidos valores negativos.');continue}vals[id]=x}if(vals.ah!==undefined&&vals.ph!==undefined&&vals.ah>vals.ph)issues.push('Presentes H não podem exceder Propostos H.');if(vals.am!==undefined&&vals.pm!==undefined&&vals.am>vals.pm)issues.push('Presentes M não podem exceder Propostas M.');const btn=el('sendEntryBtn');if(btn)btn.disabled=issues.length>0;const msg=el('launchMsg');if(msg&&issues.length){msg.textContent=issues[0];msg.style.color='#9b1c1c'}else if(msg){msg.textContent='Valores numéricos válidos. Verifique os campos de identificação antes de enviar.';msg.style.color=''}return issues;}
+function cells(t){return `<td>${t.ph}</td><td>${t.pm}</td><td>${t.ph+t.pm}</td><td>${t.ah}</td><td>${t.am}</td><td>${t.ah+t.am}</td><td>${t.fh}</td><td>${t.fm}</td><td>${t.fh+t.fm}</td>`}
+async function refresh(){
+  if(!sb||!session){el('centre').innerHTML='<option value="">Ligue a base de dados e entre no sistema.</option>';el('launchMsg').textContent='A lista de centros só pode ser carregada depois de iniciar sessão.';return}
+  el('centre').innerHTML='<option value="">A carregar centros/subcentros...</option>';
+  el('centre').disabled=true;
+  el('jury').innerHTML='<option value="">A carregar júris...</option>';
+  el('jury').disabled=true;
+  let c=await sb.from('centres').select('id,code,name,type,locality').order('code');
+  if(c.error){
+    el('centre').innerHTML='<option value="">Erro ao carregar centros</option>';
+    el('launchMsg').textContent='Falha ao consultar a tabela centres: '+c.error.message+' (código '+(c.error.code||'n/d')+'). Verifique a política SELECT/RLS da tabela centres.';
+    centres=[];return
+  }
+  centres=c.data||[];
+  if(!centres.length){
+    el('centre').innerHTML='<option value="">Nenhum centro/subcentro visível</option>';
+    el('launchMsg').textContent='A consulta foi executada, mas o Supabase não devolveu centros. Verifique se os 4 registos estão na tabela public.centres e se a política RLS permite SELECT para este utilizador.';
+    el('centre').disabled=true;return
+  }
+  let previous=el('centre').value;
+  el('centre').innerHTML='<option value="">Seleccione o centro/subcentro</option>'+centres.map(x=>`<option value="${x.id}">${esc((x.code||'')+' — '+(x.name||''))}</option>`).join('');
+  el('centre').disabled=false;
+  if(profile&&profile.role==='subcentre'&&profile.centre_id&&centres.some(x=>x.id===profile.centre_id)){el('centre').value=profile.centre_id;el('centre').disabled=true;}else{if(previous&&centres.some(x=>x.id===previous))el('centre').value=previous;el('centre').disabled=false;}
+  let j=await sb.from('juries').select('jury_number,centre_id,class_id').order('jury_number');
+  if(j.error){
+    juries=[];populateJuries();
+    el('launchMsg').textContent='Centros carregados ('+centres.length+'), mas não foi possível carregar júris: '+j.error.message+'. Verifique a política SELECT/RLS da tabela juries.';return
+  }
+juries=j.data||[];populateJuries();
+await loadRegistries();
+if(profile&&profile.role==='subcentre')await loadRosters();
+populateJuries();
+  let r=await sb.from('exam_entries').select('*').order('exam_date',{ascending:false});
+  if(r.error){el('launchMsg').textContent='Centros e júris carregados, mas houve erro ao consultar exam_entries: '+r.error.message;return}
+  entries=r.data||[];
+  renderDashboard();renderRecords();
+  let subjects=[...new Set(entries.map(x=>x.discipline).filter(Boolean))].sort();
+  el('fs').innerHTML='<option value="">Todas as disciplinas registadas</option>'+subjects.map(x=>`<option>${esc(x)}</option>`).join('');el('fg').innerHTML='<option value="">Todas as classes</option><option value="6ª">6ª</option><option value="9ª">9ª</option>';
+  report();
+  el('launchMsg').textContent='Centros/subcentros carregados: '+centres.length+'. Júris por classe carregados: '+juries.length+'. Seleccione o centro e a classe para visualizar os júris atribuídos.'
+}
+async function loadRegistries(){if(!sb||!session)return;let c=await sb.from('exam_classes').select('id,name,active').order('name');let s=await sb.from('exam_subjects').select('id,name,active,class_id').order('name');if(c.error||s.error){let msg='Não foi possível carregar classes/disciplinas. Confirme se a tabela exam_subjects possui a coluna class_id e execute o SQL de actualização indicado.';if(el('launchMsg'))el('launchMsg').textContent=msg;if(el('classesMsg'))el('classesMsg').textContent=msg;return}classesList=c.data||[];subjectsList=s.data||[];const activeC=classesList.filter(x=>x.active);el('grade').innerHTML='<option value="">Seleccione a classe</option>'+activeC.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');if(el('subjectClass'))el('subjectClass').innerHTML='<option value="">Seleccione a classe</option>'+activeC.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');filterSubjects();if(profile&&profile.role==='central'){el('classesList').innerHTML=registryTable(classesList,'exam_classes');el('subjectsList').innerHTML=registryTable(subjectsList,'exam_subjects');setupRosterControls();await loadRosters()}}
+function filterSubjects(){let classId=v('grade'),gradeRecord=classesList.find(c=>c.id===classId);el('subject').innerHTML='<option value="">Seleccione a disciplina</option>';el('subject').disabled=!classId;if(!classId)return;let list=subjectsList.filter(s=>s.active&&s.class_id===classId);el('subject').innerHTML='<option value="">Seleccione a disciplina</option>'+list.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');if(!list.length)el('subject').innerHTML='<option value="">Nenhuma disciplina activa registada nesta classe</option>'}
+async function addSubject(){if(!profile||profile.role!=='central'){el('subjectsMsg').textContent='Apenas o perfil central pode efectuar este registo.';return}let name=v('newSubject'),classId=v('subjectClass');if(!name||!classId){el('subjectsMsg').textContent='Seleccione a classe e introduza o nome da disciplina.';return}let {error}=await sb.from('exam_subjects').insert({name,class_id:classId});el('subjectsMsg').textContent=error?'Não foi possível registar: '+error.message:'Disciplina registada e associada à classe.';if(!error){el('newSubject').value='';await loadRegistries()}}
+function registryTable(items,table){let title=table==='exam_classes'?'Classes':'Disciplinas';return `<h3>${title}</h3><table><tr>${table==='exam_subjects'?'<th>Disciplina</th><th>Classe / associação</th>':'<th>Nome</th>'}<th>Estado</th><th>Acção</th></tr>${items.map(x=>`<tr><td>${esc(x.name)}</td>${table==='exam_subjects'?`<td><div>${esc(classesList.find(c=>c.id===x.class_id)?.name||'Classe não associada')}</div><select id="assoc_${x.id}"><option value="">Associar/reassociar à classe</option>${classesList.filter(c=>c.active).map(c=>`<option value="${esc(c.id)}" ${c.id===x.class_id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="alt" onclick="assignSubjectClass('${x.id}')">Guardar classe</button></td>`:''}<td>${x.active?'Activa':'Desactivada'}</td><td><button class="${x.active?'red':'alt'}" onclick="toggleRegistry('${table}','${x.id}',${!x.active})">${x.active?'Desactivar':'Activar'}</button></td></tr>`).join('')}</table>`}
+async function assignSubjectClass(subjectId){if(!profile||profile.role!=='central'){el('subjectsMsg').textContent='Apenas o perfil central pode associar disciplinas às classes.';return}let classId=el('assoc_'+subjectId)?.value;if(!classId){el('subjectsMsg').textContent='Seleccione uma classe para esta disciplina.';return}let {error}=await sb.from('exam_subjects').update({class_id:classId}).eq('id',subjectId);el('subjectsMsg').textContent=error?'Erro ao associar disciplina: '+error.message:'Associação à classe actualizada com sucesso.';if(!error)await loadRegistries()}
+async function addRegistry(table,inputId,msgId){if(!profile||profile.role!=='central'){el(msgId).textContent='Apenas o perfil central pode efectuar este registo.';return}let name=v(inputId);if(!name){el(msgId).textContent='Introduza o nome antes de registar.';return}let {error}=await sb.from(table).insert({name});el(msgId).textContent=error?'Não foi possível registar: '+error.message:'Registo efectuado com sucesso.';if(!error){el(inputId).value='';await loadRegistries()}}
+async function toggleRegistry(table,id,active){if(!profile||profile.role!=='central')return;let {error}=await sb.from(table).update({active}).eq('id',id);if(error){el(table==='exam_classes'?'classesMsg':'subjectsMsg').textContent='Erro ao actualizar: '+error.message;return}await loadRegistries()}
+
+
+// Cadastro central dos propostos por classe, centro e júri.
+function setupRosterControls(){
+ if(!profile||profile.role!=='central')return;
+ el('rosterClass').innerHTML='<option value="">Seleccione a classe</option>'+classesList.filter(c=>c.active).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+ el('rosterCentre').innerHTML='<option value="">Seleccione o centro/subcentro</option>'+centres.map(c=>`<option value="${esc(c.id)}">${esc((c.code||'')+' — '+c.name)}</option>`).join('');
+ refreshRosterJuries();renderRosterTable();
+}
+function refreshRosterJuries(){
+ const cid=el('rosterCentre')?.value,cl=el('rosterClass')?.value;
+ const list=juries.filter(j=>j.centre_id===cid&&j.class_id===cl).sort((a,b)=>+a.jury_number-+b.jury_number);
+ if(el('rosterJury'))el('rosterJury').innerHTML='<option value="">Seleccione o júri</option>'+list.map(j=>`<option value="${j.jury_number}">Júri ${String(j.jury_number).padStart(2,'0')}</option>`).join('');
+}
+el('rosterClass')?.addEventListener('change',refreshRosterJuries);
+el('rosterCentre')?.addEventListener('change',refreshRosterJuries);
+async function loadRosters(){
+  if(!sb||!session)return;
+  try{
+    let q=sb.from('jury_rosters').select('*').order('class_id').order('centre_id').order('jury_number');
+    if(profile&&profile.role==='subcentre'&&profile.centre_id)q=q.eq('centre_id',profile.centre_id);
+    const result=await q;
+    if(result.error)throw result.error;
+    rosterRows=result.data||[];
+    renderRosterTable();
+    if(el('rosterMsg'))el('rosterMsg').textContent='Propostos carregados: '+rosterRows.length+' registos.';
+    await loadSelectedRoster();
+  }catch(err){
+    rosterRows=[];
+    const msg='Falha ao carregar propostos: '+err.message;
+    if(el('rosterMsg'))el('rosterMsg').textContent=msg;
+    if(el('launchMsg'))el('launchMsg').textContent=msg;
+    renderRosterTable();
+  }
+}
+function renderRosterTable(){
+ if(!el('rosterTable')||!profile||profile.role!=='central')return;
+ el('rosterTable').innerHTML='<div style="overflow:auto"><table><tr><th>Classe</th><th>Centro/subcentro</th><th>Júri</th><th>H</th><th>M</th><th>HM</th></tr>'+rosterRows.map(r=>{const c=centres.find(x=>x.id===r.centre_id),cl=classesList.find(x=>x.id===r.class_id);return `<tr><td>${esc(cl?.name||'')}</td><td>${esc(c?.name||'')}</td><td>${String(r.jury_number).padStart(2,'0')}</td><td>${r.proposed_h}</td><td>${r.proposed_m}</td><td>${r.proposed_h+r.proposed_m}</td></tr>`}).join('')+'</table></div>';
+}
+async function saveRoster(){
+ if(!profile||profile.role!=='central'){el('rosterMsg').textContent='Só a Central pode cadastrar os propostos.';return}
+ const class_id=el('rosterClass').value,centre_id=el('rosterCentre').value,jury_number=Number(el('rosterJury').value),proposed_h=Number(el('rosterH').value),proposed_m=Number(el('rosterM').value);
+ if(!class_id||!centre_id||!jury_number||!Number.isInteger(proposed_h)||!Number.isInteger(proposed_m)||proposed_h<0||proposed_m<0){el('rosterMsg').textContent='Seleccione classe, centro e júri; introduza valores inteiros não negativos.';return}
+ const match=juries.some(j=>j.class_id===class_id&&j.centre_id===centre_id&&Number(j.jury_number)===jury_number);
+ if(!match){el('rosterMsg').textContent='Este júri não está atribuído à classe e centro seleccionados.';return}
+ const payload={class_id,centre_id,jury_number,proposed_h,proposed_m,updated_by:session.user.id};
+ const existing=rosterRows.find(r=>r.class_id===class_id&&r.centre_id===centre_id&&Number(r.jury_number)===jury_number);
+ const q=existing?await sb.from('jury_rosters').update(payload).eq('id',existing.id):await sb.from('jury_rosters').insert(payload);
+ if(q.error){el('rosterMsg').textContent='Erro ao guardar cadastro: '+q.error.message;return}
+ el('rosterMsg').textContent='Cadastro dos propostos guardado na base central.';
+ await loadRosters();
+}
+async function loadSelectedRoster(){
+  if(!sb||!session)return;
+
+  const cid=String(v('centre')||'').trim();
+  const cl=String(v('grade')||'').trim();
+  const jn=Number(v('jury'));
+
+  el('ph').value='';
+  el('pm').value='';
+
+  if(!cid||!cl||!jn){
+    validateEntryForm();
+    return;
+  }
+
+  el('launchMsg').textContent='A consultar os propostos deste júri...';
+
+  try{
+    const q=await sb.from('jury_rosters')
+      .select('id,class_id,centre_id,jury_number,proposed_h,proposed_m')
+      .eq('centre_id',cid)
+      .eq('class_id',cl)
+      .eq('jury_number',jn)
+      .limit(1);
+
+    if(q.error){
+      el('launchMsg').textContent=
+        'Não foi possível carregar os propostos: '+q.error.message;
+      validateEntryForm();
+      return;
+    }
+
+    const row=(q.data||[])[0];
+
+    if(!row){
+      el('launchMsg').textContent=
+        'Não existem propostos cadastrados para este centro, classe e júri.';
+      validateEntryForm();
+      return;
+    }
+
+    el('ph').value=row.proposed_h??'';
+    el('pm').value=row.proposed_m??'';
+
+    el('launchMsg').textContent=
+      'Propostos carregados automaticamente: H '+row.proposed_h+
+      ', M '+row.proposed_m+'.';
+
+    validateEntryForm();
+
+  }catch(err){
+    el('launchMsg').textContent=
+      'Erro de comunicação ao consultar os propostos: '+err.message;
+    validateEntryForm();
+  }
+}
+
+async function saveEntry(){if(!session||!profile){el('launchMsg').textContent='Entre no sistema primeiro.';return}const validation=validateEntryForm();if(validation.length){el('launchMsg').textContent=validation[0];return}let centreId=v('centre'),centre=centres.find(c=>c.id===centreId),juryNumber=Number(v('jury'));if(!centre||!v('date')||!juryNumber||!v('grade')||!v('subject')){el('launchMsg').textContent='Preencha data, centro, júri, classe e disciplina.';return}let juryRecord=juries.find(j=>j.centre_id===centre.id&&j.class_id===v('grade')&&Number(j.jury_number)===juryNumber);if(!juryRecord){el('launchMsg').textContent='O júri seleccionado não está atribuído a este centro/subcentro e à classe escolhida.';return}if(el('ph').value===''||el('pm').value===''){el('launchMsg').textContent='Não existe cadastro central dos propostos para este júri. Contacte a Central.';return}let ph=Number(el('ph').value),pm=Number(el('pm').value),ah=Number(el('ah').value),am=Number(el('am').value);if(ah>ph||am>pm){el('launchMsg').textContent='Presentes não podem exceder propostos.';return}
+let selectedClass=classesList.find(c=>c.id===v('grade')&&c.active),selectedSubject=subjectsList.find(s=>s.name===v('subject')&&s.class_id===v('grade')&&s.active);if(!selectedClass||!selectedSubject){el('launchMsg').textContent='Lançamento bloqueado: a disciplina não está activa ou não pertence à classe seleccionada.';return}let payload={exam_date:v('date'),centre_id:centre.id,class_id:selectedClass.id,jury:'Júri '+String(juryNumber).padStart(2,'0'),jury_number:juryNumber,grade:selectedClass.name,discipline:v('subject'),proposed_h:ph,proposed_m:pm,present_h:ah,present_m:am,created_by:session.user.id};
+// Bloqueio preventivo de duplicação: mesma data, centro, júri, classe e disciplina.
+let dup=await sb.from('exam_entries').select('id').eq('exam_date',payload.exam_date).eq('centre_id',payload.centre_id).eq('jury_number',payload.jury_number).eq('grade',payload.grade).eq('discipline',payload.discipline).limit(1);if(dup.error){el('launchMsg').textContent='Não foi possível verificar duplicação: '+dup.error.message+' — envio bloqueado por segurança.';return}if(dup.data&&dup.data.length){el('launchMsg').textContent='Lançamento bloqueado: já existe um registo para esta data, centro, júri, classe e disciplina. Use a área de registos para verificar ou corrigir o existente.';return}
+let {error}=await sb.from('exam_entries').insert(payload);if(error){el('launchMsg').textContent=(error.code==='23505'?'Lançamento bloqueado: já existe um registo correspondente.':'Erro: '+error.message)}else{el('launchMsg').textContent='Lançamento enviado e guardado na base central.';clearForm();await refresh()}}
+function populateJuries(){let centreId=v('centre'),classId=v('grade'),list=juries.filter(j=>j.centre_id===centreId&&j.class_id===classId).sort((a,b)=>Number(a.jury_number)-Number(b.jury_number));el('jury').innerHTML=list.length?'<option value="">Seleccione o júri</option>'+list.map(j=>`<option value="${j.jury_number}">Júri ${String(j.jury_number).padStart(2,'0')}</option>`).join(''):'<option value="">Não há júris cadastrados para este centro/subcentro</option>';el('jury').disabled=!list.length}
+el('centre').addEventListener('change',()=>{populateJuries();loadSelectedRoster();el('launchMsg').textContent='Centro/subcentro seleccionado. Seleccione também a classe para carregar os júris correspondentes.'});el('grade').addEventListener('change',()=>{el('subject').value='';filterSubjects();populateJuries();loadSelectedRoster();});
+el('jury').addEventListener('change',loadSelectedRoster);
+function clearForm(){el('jury').value='';el('grade').value='';filterSubjects();el('subject').value='';['ph','pm','ah','am'].forEach(i=>el(i).value=0);loadSelectedRoster();validateEntryForm()}
+function renderDashboard(){let t=totals(entries);el('sP').textContent=t.ph+t.pm;el('sA').textContent=t.ah+t.am;el('sF').textContent=t.fh+t.fm;el('sJ').textContent=new Set(entries.map(x=>x.centre_id+'|'+x.jury)).size;let map={};entries.forEach(x=>(map[x.discipline]??=[]).push(x));el('dashTable').innerHTML='<table><tr><th>Disciplina</th><th>Propostos</th><th>Presentes</th><th>Faltosos</th><th>% presença</th></tr>'+Object.keys(map).sort().map(k=>{let z=totals(map[k]),p=z.ph+z.pm;return `<tr><td>${esc(k)}</td><td>${p}</td><td>${z.ah+z.am}</td><td>${z.fh+z.fm}</td><td>${p?((z.ah+z.am)/p*100).toFixed(1):0}%</td></tr>`}).join('')+'</table>'}
+function renderRecords(){el('recordsTable').innerHTML='<div style="overflow:auto"><table><tr><th>Data</th><th>Centro</th><th>Júri</th><th>Classe</th><th>Disciplina</th><th>Propostos</th><th>Presentes</th><th>Faltosos</th></tr>'+entries.map(x=>{let c=centres.find(y=>y.id===x.centre_id);return `<tr><td>${x.exam_date}</td><td>${esc(c?c.name:'')}</td><td>${esc(x.jury)}</td><td>${esc(x.grade||'')}</td><td>${esc(x.discipline)}</td><td>${x.proposed_h+x.proposed_m}</td><td>${x.present_h+x.present_m}</td><td>${x.proposed_h+x.proposed_m-x.present_h-x.present_m}</td></tr>`}).join('')+'</table></div>'}
+function printReport(){if(!profile||profile.role!=='central'){alert('A impressão deste relatório está disponível apenas para o utilizador central.');return}if(!document.body.classList.contains('central-print'))return;window.print()}
+function report(){
+  const printArea=el('printArea');if(!profile||profile.role!=='central'){printArea.innerHTML='';return}if(!entries.length){printArea.innerHTML='<p>Sem dados recebidos.</p>';return}
+  const date=v('fd'),subject=v('fs'),grade=v('fg'),year=v('fy')||'2026';
+  const filtered=entries.filter(x=>(!date||x.exam_date===date)&&(!year||String(x.exam_date||'').startsWith(year))&&(!subject||x.discipline===subject)&&(!grade||(x.grade||'').startsWith(grade)));
+  const mainCentre=centres.find(c=>/^CE[-_]/i.test(c.code||''))||centres.find(c=>profile&&c.id===profile.centre_id)||centres[0]||null;
+  const centreName=mainCentre?((mainCentre.code||'')+' — '+(mainCentre.name||'')):'Centro de Exames';
+  const others=centres.filter(c=>c.id!==(mainCentre&&mainCentre.id));
+  const groups=[...(mainCentre?[mainCentre]:[]),...others].map(c=>({centre:c,rows:filtered.filter(x=>x.centre_id===c.id)}));
+  const reportClass=grade?classesList.find(c=>(c.name||'').startsWith(grade)):null;
+  const reportJuries=juries.filter(j=>!reportClass||j.class_id===reportClass.id);
+  const juryCount=c=>new Set([...reportJuries.filter(j=>j.centre_id===c.id).map(j=>j.class_id+'|'+Number(j.jury_number)),...filtered.filter(r=>r.centre_id===c.id&&r.jury_number!=null).map(r=>(r.class_id||r.grade)+'|'+Number(r.jury_number))]).size;
+  // Balanced placement: distribute centre blocks across two columns by jury count.
+  const sorted=[...groups].sort((a,b)=>juryCount(b.centre)-juryCount(a.centre));
+  const columns=[[],[]];if(sorted.length){columns[0].push(sorted[0]);columns[1].push(...sorted.slice(1));}
+  const juryRows=g=>{const assigned=reportJuries.filter(j=>j.centre_id===g.centre.id).map(j=>({num:Number(j.jury_number),class_id:j.class_id})),seen=new Set(assigned.map(j=>j.class_id+'|'+j.num));g.rows.forEach(r=>{const key=(r.class_id||r.grade)+'|'+Number(r.jury_number);if(r.jury_number!=null&&!seen.has(key)){assigned.push({num:Number(r.jury_number),class_id:r.class_id||r.grade});seen.add(key)}});return assigned.sort((a,b)=>a.num-b.num).map(item=>({num:item.num,class_id:item.class_id,rows:g.rows.filter(r=>Number(r.jury_number)===item.num&&((r.class_id||r.grade)===item.class_id))}))};
+  const ft=totals(filtered),proposed=ft.ph+ft.pm,present=ft.ah+ft.am,absent=ft.fh+ft.fm,totalJuries=new Set(filtered.map(x=>x.centre_id+'|'+(x.jury_number??x.jury))).size;
+  const emblemUrl='https://upload.wikimedia.org/wikipedia/commons/1/14/Emblem_of_Mozambique.svg';
+  let out=`<div class="print-top"><div class="report-head"><div class="report-emblem"><img src="${emblemUrl}" alt="Emblema da República de Moçambique"></div><div class="institution">REPÚBLICA DE MOÇAMBIQUE</div><div>MINISTÉRIO DA EDUCAÇÃO E CULTURA</div><div>GOVERNO DO DISTRITO DE NACALA</div><div>SERVIÇO DISTRITAL DE EDUCAÇÃO, JUVENTUDE E TECNOLOGIA</div><div class="institution">${esc(centreName)}</div><h2>MAPA ESTATÍSTICO DE EXAMES</h2><div class="meta">Classe: ${esc(grade||'Todas')} &nbsp; | &nbsp; Ano lectivo: ${esc(year)}<br>Disciplina: ${esc(subject||'Todas')} &nbsp; | &nbsp; Data: ${esc(date||'Todas')}</div></div><aside class="director-visto"><strong>VISTO DO DIRECTOR</strong><div class="line">Rajaque Braga Vasco — ITPN1</div><div>Data: ____ / ____ / ______</div></aside></div>`;
+  const block=g=>{const jr=juryRows(g),sub=jr.reduce((a,j)=>{const t=totals(j.rows);Object.keys(a).forEach(k=>a[k]+=t[k]);return a},{ph:0,pm:0,ah:0,am:0,fh:0,fm:0});let html=`<div class="centre-block"><h3>${esc((g.centre.code||'CENTRO')+' — '+(g.centre.name||''))}</h3><table class="centre-table"><thead><tr><th rowspan="2">N.º Júris</th><th colspan="3">Propostos</th><th colspan="3">Presentes</th><th colspan="3">Faltosos</th></tr><tr><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th></tr></thead><tbody>`;if(!jr.length)html+='<tr><td colspan="10">Sem registos</td></tr>';jr.forEach(j=>{const t=totals(j.rows);html+=`<tr><td>${grade?String(j.num).padStart(2,'0'):(esc(classesList.find(c=>c.id===j.class_id)?.name||String(j.class_id))+' — '+String(j.num).padStart(2,'0'))}</td><td>${t.ph}</td><td>${t.pm}</td><td>${t.ph+t.pm}</td><td>${t.ah}</td><td>${t.am}</td><td>${t.ah+t.am}</td><td>${t.fh}</td><td>${t.fm}</td><td>${t.fh+t.fm}</td></tr>`});html+=`<tr class="subtotal"><td>ST</td><td>${sub.ph}</td><td>${sub.pm}</td><td>${sub.ph+sub.pm}</td><td>${sub.ah}</td><td>${sub.am}</td><td>${sub.ah+sub.am}</td><td>${sub.fh}</td><td>${sub.fm}</td><td>${sub.fh+sub.fm}</td></tr></tbody></table></div>`;return html};
+  const summaryHtml='<h3 style="text-align:center;margin:8px 0 3px">RESUMO GERAL DO CENTRO DE EXAMES</h3><table class="summary-table"><thead><tr><th rowspan="2">N.º Júris</th><th colspan="3">Propostos</th><th colspan="3">Presentes</th><th colspan="3">Faltosos</th></tr><tr><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th></tr></thead><tbody>'+`<tr class="total"><td>${totalJuries}</td><td>${ft.ph}</td><td>${ft.pm}</td><td>${proposed}</td><td>${ft.ah}</td><td>${ft.am}</td><td>${present}</td><td>${ft.fh}</td><td>${ft.fm}</td><td>${absent}</td></tr></tbody></table><div class="report-foot">Resumo consolidado dos registos disponíveis no SVEE Online.</div>`;
+  const codeOf=c=>(c.code||'').toUpperCase().replace('_','-');
+  const findCode=code=>groups.find(g=>codeOf(g.centre)===code);
+  const findName=terms=>groups.find(g=>terms.some(t=>(g.centre.name||'').toLowerCase().includes(t)));
+  const sc1=findCode('SC-01')||findName(['escola secundária 25 de setembro','escola secundaria 25 de setembro']);
+  const basic=findCode('CE-01')||findName(['escola básica 25 de setembro','escola basica 25 de setembro']);
+  const feminine=findCode('SC-02')||findName(['comunitária politécnica feminina','comunitaria politecnica feminina']);
+  const nacala=findCode('SC-03')||findName(['politécnica de nacala','politecnica de nacala']);
+  const used=new Set([sc1,basic,feminine,nacala].filter(Boolean));
+  const fallback=groups.filter(g=>!used.has(g));
+  const topLeft=sc1||fallback.shift(),topRight=basic||fallback.shift(),bottomLeft=feminine||fallback.shift(),bottomRight=nacala||fallback.shift();
+  out+='<div class="report-centres">'+
+    `<div class="report-sc1">${topLeft?block(topLeft):''}</div>`+
+    `<div class="report-basic">${topRight?block(topRight):''}</div>`+
+    `<div class="report-feminina">${bottomLeft?block(bottomLeft):''}</div>`+
+    `<div class="report-nacala">${bottomRight?block(bottomRight):''}</div>`+
+    (fallback.length?`<div class="report-extra">${fallback.map(block).join('')}</div>`:'')+
+    `<div class="report-general">${summaryHtml}</div></div><div class="dap-signature"><div class="dap-title">A Directora Adjunta Pedagógica</div><div class="dap-line"></div><div class="dap-name">Filomena Alberto Sarande</div><div class="dap-specialty">Especialista de Educação</div></div>`;
+  printArea.innerHTML=out;
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+el('date').value=new Date().toLocaleDateString('en-CA');el('fd').value=el('date').value;
+// Segurança: encerra a sessão após 10 minutos de inactividade,
+// inclusive quando o utilizador regressa após deixar a aplicação em segundo plano.
+const SESSION_IDLE_LIMIT = 10 * 60 * 1000;
+const SESSION_ACTIVITY_KEY = 'svee_last_activity';
+let idleSessionTimer = null;
+let lastUserActivity = Date.now();
+
+function cancelIdleSessionTimer(){
+  if(idleSessionTimer){clearTimeout(idleSessionTimer);idleSessionTimer=null;}
+}
+function scheduleIdleSessionTimer(){
+  cancelIdleSessionTimer();
+  if(!session || !sb) return;
+  const elapsed = Date.now() - lastUserActivity;
+  const remaining = Math.max(0, SESSION_IDLE_LIMIT - elapsed);
+  idleSessionTimer=setTimeout(async()=>{
+    idleSessionTimer=null;
+    if(session && sb && Date.now()-lastUserActivity >= SESSION_IDLE_LIMIT){
+      await logout();
+      el('loginMsg').textContent='Sessão encerrada por segurança após 10 minutos de inactividade. Autentique-se novamente.';
+    }else if(session && sb){
+      scheduleIdleSessionTimer();
+    }
+  }, remaining);
+}
+function registerUserActivity(){
+  if(!session || !sb) return;
+  lastUserActivity=Date.now();
+  localStorage.setItem(SESSION_ACTIVITY_KEY,String(lastUserActivity));
+  scheduleIdleSessionTimer();
+}
+const sessionActivityEvents = ['pointerdown','keydown','touchstart','input','click'];
+sessionActivityEvents.forEach(evt=>{
+  document.addEventListener(evt,registerUserActivity,{passive:true});
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && session) scheduleIdleSessionTimer();
+});
+window.addEventListener('focus',()=>{
+  if(session) scheduleIdleSessionTimer();
+});
+window.addEventListener('blur',()=>{
+  // Não encerra sessão por perda momentânea de foco.
+});
+if(connectSavedConfig())restoreAuthSession();
+</script>
+</body></html>
