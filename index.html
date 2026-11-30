@@ -362,7 +362,7 @@ function report(){
     `<div class="report-feminina">${bottomLeft?block(bottomLeft):''}</div>`+
     `<div class="report-nacala">${bottomRight?block(bottomRight):''}</div>`+
     (fallback.length?`<div class="report-extra">${fallback.map(block).join('')}</div>`:'')+
-    `<div class="report-general">${summaryHtml}</div></div><div class="dap-signature"><div class="dap-title">A Directora Adjunta Pedagógica</div><div class="dap-line"></div><div class="dap-name">Filomena Alberto Sarande</div><div class="dap-specialty">Especialista de Educação</div></div>`;
+    `<div class="report-general">${summaryHtml}</div></div><div class="dap-signature" style="text-align:center;margin-top:0.5cm;width:100%;"><div class="dap-title">A Directora Adjunta Pedagógica</div><div style="height:1.5cm"></div><div style="border-top:1px solid #222;width:68%;max-width:90mm;margin:0 auto;"></div></div>`;
   printArea.innerHTML=out;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
