@@ -215,6 +215,7 @@ async function saveRoster(){
 }
 async function loadSelectedRoster(){
   if(!sb||!session)return;
+  selectedRosterId=null;
 
   const cid=String(v('centre')||'').trim();
   const cl=String(v('grade')||'').trim();
@@ -296,7 +297,7 @@ async function saveEntry(){
    const correction=correcting?{roster_id:selectedRosterId,new_proposed_h:newPh,new_proposed_m:newPm,reason:el('correctionReason').value.trim()}:null;
    const result=await sb.rpc('submit_exam_entry_with_correction',{p_entry:payload,p_correction:correction});
    if(result.error){if(result.error.code==='23505'){el('launchMsg').textContent='Este lançamento ou uma retificação pendente já existe para este júri. Consulte os Registos e as solicitações.';return}throw result.error;}
-   el('launchMsg').textContent=correcting?'Dados estatísticos recebidos. Retificação enviada e pendente de aprovação central.':'Lançamento enviado e guardado na base central.';   el('launchMsg').textContent='Lançamento enviado e guardado na base central.';
+   el('launchMsg').textContent=correcting?'Dados estatísticos recebidos. Retificação enviada e pendente de aprovação central.':'Lançamento enviado e guardado na base central.';
    const keepGrade=v('grade'),keepSubject=v('subject');
    await refresh();
    el('grade').value=keepGrade;filterSubjects();el('subject').value=keepSubject;populateJuries();el('jury').value='';
@@ -314,7 +315,7 @@ function populateJuries(){let centreId=v('centre'),classId=v('grade'),list=jurie
 el('centre').addEventListener('change',()=>{populateJuries();loadSelectedRoster();el('launchMsg').textContent='Centro/subcentro seleccionado. Seleccione também a classe para carregar os júris correspondentes.'});el('grade').addEventListener('change',()=>{el('subject').value='';filterSubjects();populateJuries();loadSelectedRoster();});
 el('jury').addEventListener('change',loadSelectedRoster);
 function clearForm(){el('jury').value='';el('grade').value='';filterSubjects();el('subject').value='';['ph','pm','ah','am'].forEach(i=>el(i).value=0);loadSelectedRoster();validateEntryForm()}
-function renderDashboard(){let t=totals(entries);el('sP').textContent=t.ph+t.pm;el('sA').textContent=t.ah+t.am;el('sF').textContent=t.fh+t.fm;el('sJ').textContent=new Set(entries.map(x=>x.centre_id+'|'+x.jury)).size;let map={};entries.forEach(x=>(map[x.discipline]??=[]).push(x));el('dashTable').innerHTML='<table><tr><th>Disciplina</th><th>Propostos</th><th>Presentes</th><th>Faltosos</th><th>% presença</th></tr>'+Object.keys(map).sort().map(k=>{let z=totals(map[k]),p=z.ph+z.pm;return `<tr><td>${esc(k)}</td><td>${p}</td><td>${z.ah+z.am}</td><td>${z.fh+z.fm}</td><td>${p?((z.ah+z.am)/p*100).toFixed(1):0}%</td></tr>`}).join('')+'</table>'}
+function renderDashboard(){let t=totalsOfficial(entries);el('sP').textContent=t.ph+t.pm;el('sA').textContent=t.ah+t.am;el('sF').textContent=t.fh+t.fm;el('sJ').textContent=new Set(entries.map(x=>x.centre_id+'|'+x.jury)).size;let map={};entries.forEach(x=>(map[x.discipline]??=[]).push(x));el('dashTable').innerHTML='<table><tr><th>Disciplina</th><th>Propostos</th><th>Presentes</th><th>Faltosos</th><th>% presença</th></tr>'+Object.keys(map).sort().map(k=>{let z=totalsOfficial(map[k]),p=z.ph+z.pm;return `<tr><td>${esc(k)}</td><td>${p}</td><td>${z.ah+z.am}</td><td>${z.fh+z.fm}</td><td>${p?((z.ah+z.am)/p*100).toFixed(1):0}%</td></tr>`}).join('')+'</table>'}
 function renderRecords(){el('recordsTable').innerHTML='<div style="overflow:auto"><table><tr><th>Data</th><th>Centro</th><th>Júri</th><th>Classe</th><th>Disciplina</th><th>Propostos</th><th>Presentes</th><th>Faltosos</th></tr>'+entries.map(x=>{let c=centres.find(y=>y.id===x.centre_id);return `<tr><td>${x.exam_date}</td><td>${esc(c?c.name:'')}</td><td>${esc(x.jury)}</td><td>${esc(x.grade||'')}</td><td>${esc(x.discipline)}</td><td>${x.proposed_h+x.proposed_m}</td><td>${x.present_h+x.present_m}</td><td>${x.proposed_h+x.proposed_m-x.present_h-x.present_m}</td></tr>`}).join('')+'</table></div>'}
 function printReport(){if(!profile||profile.role!=='central'){alert('A impressão deste relatório está disponível apenas para o utilizador central.');return}if(!document.body.classList.contains('central-print'))return;window.print()}
 function report(){
