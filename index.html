@@ -359,11 +359,12 @@ function report(){
   out+='<div class="report-centres"><div class="report-left-column">'+
     `<div class="report-sc1">${topLeft?block(topLeft):''}</div>`+
     `<div class="report-feminina">${bottomLeft?block(bottomLeft):''}</div>`+
+    `<div class="dap-signature" style="text-align:center;margin:1mm 0 0;width:100%;position:static;left:auto;"><div class="dap-title">A Directora Adjunta Pedagógica</div><div style="height:0.8cm"></div><div style="border-top:1px solid #222;width:68%;max-width:90mm;margin:0 auto;"></div><div class="dap-name" style="margin-top:1mm">Filomena Alberto Sarande - Esp. de Educação</div></div>`+
     (fallback.length?`<div class="report-extra">${fallback.map(block).join('')}</div>`:'')+
     '</div><div class="report-right-column">'+
     `<div class="report-basic">${topRight?block(topRight):''}</div>`+
     `<div class="report-nacala">${bottomRight?block(bottomRight):''}</div>`+
-    `<div class="report-general">${summaryHtml}<div class="dap-signature" style="text-align:center;margin-top:2mm;width:100%;position:static;left:auto;"><div class="dap-title">A Directora Adjunta Pedagógica</div><div style="height:0.8cm"></div><div style="border-top:1px solid #222;width:68%;max-width:90mm;margin:0 auto;"></div></div></div></div></div>`;
+    `<div class="report-general">${summaryHtml}</div></div></div>';
   printArea.innerHTML=out;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
