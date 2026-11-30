@@ -363,7 +363,7 @@ function report(){
     '</div><div class="report-right-column">'+
     `<div class="report-basic">${topRight?block(topRight):''}</div>`+
     `<div class="report-nacala">${bottomRight?block(bottomRight):''}</div>`+
-    `<div class="report-general">${summaryHtml}<div class="dap-signature" style="text-align:center;margin-top:2mm;width:100%;position:static;left:auto;"><div class="dap-title">A Directora Adjunta Pedagógica</div><div style="height:0.8cm"></div><div style="border-top:1px solid #222;width:68%;max-width:90mm;margin:0 auto;"></div></div></div></div></div>';
+    `<div class="report-general">${summaryHtml}<div class="dap-signature" style="text-align:center;margin-top:2mm;width:100%;position:static;left:auto;"><div class="dap-title">A Directora Adjunta Pedagógica</div><div style="height:0.8cm"></div><div style="border-top:1px solid #222;width:68%;max-width:90mm;margin:0 auto;"></div></div></div></div></div>`;
   printArea.innerHTML=out;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
