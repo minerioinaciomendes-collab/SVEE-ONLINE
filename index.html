@@ -38,7 +38,7 @@ table{border-collapse:collapse;width:100%;margin-top:10px;font-size:12px}th,td{b
  .director-visto strong { font-size:7pt!important; }
  .director-visto .line { margin-top:5mm!important; white-space:nowrap!important; }
  .director-visto div:last-child { white-space:nowrap!important; font-size:6pt!important; }
- .report-centres { display:grid!important; width:100%!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important; grid-template-areas:"sc1 basic" "feminina nacala" ". general"!important; grid-auto-flow:row!important; align-items:start!important; gap:2mm 3mm!important; margin:0!important; }
+ .report-centres{display:grid!important;width:100%!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:start!important;gap:2mm 3mm!important;margin:0!important}.report-left-column,.report-right-column{display:flex!important;flex-direction:column!important;gap:2mm!important;min-width:0!important}.report-left-column{grid-column:1!important}.report-right-column{grid-column:2!important}.report-left-column .report-sc1,.report-left-column .report-feminina,.report-right-column .report-basic,.report-right-column .report-nacala,.report-right-column .report-general{grid-area:auto!important;margin:0!important;align-self:stretch!important}.report-extra{grid-column:1 / -1!important}
  .report-column { display:contents!important; }
  .report-sc1 { grid-area:sc1!important; }.report-basic { grid-area:basic!important; }.report-feminina { grid-area:feminina!important; margin-top:-2mm!important; }.report-nacala { grid-area:nacala!important; margin-top:-2mm!important; }.report-general { grid-area:general!important; align-self:start!important; }
  .centre-block { width:100%!important; min-width:0!important; padding:1mm!important; margin:0!important; border:1px solid #222!important; break-inside:avoid!important; page-break-inside:avoid!important; }
@@ -356,13 +356,14 @@ function report(){
   const used=new Set([sc1,basic,feminine,nacala].filter(Boolean));
   const fallback=groups.filter(g=>!used.has(g));
   const topLeft=sc1||fallback.shift(),topRight=basic||fallback.shift(),bottomLeft=feminine||fallback.shift(),bottomRight=nacala||fallback.shift();
-  out+='<div class="report-centres">'+
+  out+='<div class="report-centres"><div class="report-left-column">'+
     `<div class="report-sc1">${topLeft?block(topLeft):''}</div>`+
-    `<div class="report-basic">${topRight?block(topRight):''}</div>`+
     `<div class="report-feminina">${bottomLeft?block(bottomLeft):''}</div>`+
-    `<div class="report-nacala">${bottomRight?block(bottomRight):''}</div>`+
     (fallback.length?`<div class="report-extra">${fallback.map(block).join('')}</div>`:'')+
-    `<div class="report-general">${summaryHtml}<div class="dap-signature" style="text-align:center;margin-top:2mm;width:100%;position:static;left:auto;"><div class="dap-title">A Directora Adjunta Pedagógica</div><div style="height:0.8cm"></div><div style="border-top:1px solid #222;width:68%;max-width:90mm;margin:0 auto;"></div></div></div></div>`;
+    '</div><div class="report-right-column">'+
+    `<div class="report-basic">${topRight?block(topRight):''}</div>`+
+    `<div class="report-nacala">${bottomRight?block(bottomRight):''}</div>`+
+    `<div class="report-general">${summaryHtml}<div class="dap-signature" style="text-align:center;margin-top:2mm;width:100%;position:static;left:auto;"><div class="dap-title">A Directora Adjunta Pedagógica</div><div style="height:0.8cm"></div><div style="border-top:1px solid #222;width:68%;max-width:90mm;margin:0 auto;"></div></div></div></div></div>';
   printArea.innerHTML=out;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
