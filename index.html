@@ -250,11 +250,49 @@ async function loadSelectedRoster(){
   }
 }
 
-async function saveEntry(){if(!session||!profile){el('launchMsg').textContent='Entre no sistema primeiro.';return}const validation=validateEntryForm();if(validation.length){el('launchMsg').textContent=validation[0];return}let centreId=v('centre'),centre=centres.find(c=>c.id===centreId),juryNumber=Number(v('jury'));if(!centre||!v('date')||!juryNumber||!v('grade')||!v('subject')){el('launchMsg').textContent='Preencha data, centro, júri, classe e disciplina.';return}let juryRecord=juries.find(j=>j.centre_id===centre.id&&j.class_id===v('grade')&&Number(j.jury_number)===juryNumber);if(!juryRecord){el('launchMsg').textContent='O júri seleccionado não está atribuído a este centro/subcentro e à classe escolhida.';return}if(el('ph').value===''||el('pm').value===''){el('launchMsg').textContent='Não existe cadastro central dos propostos para este júri. Contacte a Central.';return}let ph=Number(el('ph').value),pm=Number(el('pm').value),ah=Number(el('ah').value),am=Number(el('am').value);if(ah>ph||am>pm){el('launchMsg').textContent='Presentes não podem exceder propostos.';return}
-let selectedClass=classesList.find(c=>c.id===v('grade')&&c.active),selectedSubject=subjectsList.find(s=>s.name===v('subject')&&s.class_id===v('grade')&&s.active);if(!selectedClass||!selectedSubject){el('launchMsg').textContent='Lançamento bloqueado: a disciplina não está activa ou não pertence à classe seleccionada.';return}let payload={exam_date:v('date'),centre_id:centre.id,class_id:selectedClass.id,jury:'Júri '+String(juryNumber).padStart(2,'0'),jury_number:juryNumber,grade:selectedClass.name,discipline:v('subject'),proposed_h:ph,proposed_m:pm,present_h:ah,present_m:am,created_by:session.user.id};
-// Bloqueio preventivo de duplicação: mesma data, centro, júri, classe e disciplina.
-let dup=await sb.from('exam_entries').select('id').eq('exam_date',payload.exam_date).eq('centre_id',payload.centre_id).eq('jury_number',payload.jury_number).eq('grade',payload.grade).eq('discipline',payload.discipline).limit(1);if(dup.error){el('launchMsg').textContent='Não foi possível verificar duplicação: '+dup.error.message+' — envio bloqueado por segurança.';return}if(dup.data&&dup.data.length){el('launchMsg').textContent='Lançamento bloqueado: já existe um registo para esta data, centro, júri, classe e disciplina. Use a área de registos para verificar ou corrigir o existente.';return}
-let {error}=await sb.from('exam_entries').insert(payload);if(error){el('launchMsg').textContent=(error.code==='23505'?'Lançamento bloqueado: já existe um registo correspondente.':'Erro: '+error.message)}else{el('launchMsg').textContent='Lançamento enviado e guardado na base central.';const keepGrade=v('grade'),keepSubject=v('subject');await refresh();el('grade').value=keepGrade;filterSubjects();el('subject').value=keepSubject;populateJuries();el('jury').value='';['ah','am'].forEach(i=>el(i).value='');el('ph').value='';el('pm').value='';validateEntryForm();el('launchMsg').textContent='Lançamento guardado. Classe e disciplina mantidas; seleccione o próximo júri.';}}
+async function saveEntry(){
+ if(!session||!profile){el('launchMsg').textContent='Entre no sistema primeiro.';return}
+ const btn=el('sendEntryBtn');
+ if(btn.disabled)return;
+ const validation=validateEntryForm();
+ if(validation.length){el('launchMsg').textContent=validation[0];return}
+ const centreId=v('centre'),centre=centres.find(c=>c.id===centreId),juryNumber=Number(v('jury'));
+ if(!centre||!v('date')||!juryNumber||!v('grade')||!v('subject')){el('launchMsg').textContent='Preencha data, centro, júri, classe e disciplina.';return}
+ const juryRecord=juries.find(j=>j.centre_id===centre.id&&j.class_id===v('grade')&&Number(j.jury_number)===juryNumber);
+ if(!juryRecord){el('launchMsg').textContent='O júri seleccionado não está atribuído a este centro/subcentro e à classe escolhida.';return}
+ if(el('ph').value===''||el('pm').value===''){el('launchMsg').textContent='Não existe cadastro central dos propostos para este júri. Contacte a Central.';return}
+ const ph=Number(el('ph').value),pm=Number(el('pm').value),ah=Number(el('ah').value),am=Number(el('am').value);
+ if(ah>ph||am>pm){el('launchMsg').textContent='Presentes não podem exceder propostos.';return}
+ const selectedClass=classesList.find(c=>c.id===v('grade')&&c.active);
+ const selectedSubject=subjectsList.find(s=>s.name===v('subject')&&s.class_id===v('grade')&&s.active);
+ if(!selectedClass||!selectedSubject){el('launchMsg').textContent='Lançamento bloqueado: a disciplina não está activa ou não pertence à classe seleccionada.';return}
+ const payload={exam_date:v('date'),centre_id:centre.id,class_id:selectedClass.id,jury:'Júri '+String(juryNumber).padStart(2,'0'),jury_number:juryNumber,grade:selectedClass.name,discipline:v('subject'),proposed_h:ph,proposed_m:pm,present_h:ah,present_m:am,created_by:session.user.id};
+ btn.disabled=true;
+ btn.textContent='A enviar…';
+ el('launchMsg').textContent='A verificar e a enviar o lançamento. Aguarde e não volte a tocar no botão.';
+ try{
+   const dup=await sb.from('exam_entries').select('id').eq('exam_date',payload.exam_date).eq('centre_id',payload.centre_id).eq('class_id',payload.class_id).eq('jury_number',payload.jury_number).eq('discipline',payload.discipline).limit(1);
+   if(dup.error)throw new Error('Não foi possível verificar duplicação: '+dup.error.message+' — envio bloqueado por segurança.');
+   if(dup.data&&dup.data.length){el('launchMsg').textContent='Lançamento bloqueado: já existe um registo para esta data, centro, classe, júri e disciplina. Consulte os Registos antes de tentar novamente.';return}
+   const result=await sb.from('exam_entries').insert(payload);
+   if(result.error){
+     if(result.error.code==='23505'){el('launchMsg').textContent='Este lançamento já foi registado. A submissão repetida foi bloqueada automaticamente.';return}
+     throw result.error;
+   }
+   el('launchMsg').textContent='Lançamento enviado e guardado na base central.';
+   const keepGrade=v('grade'),keepSubject=v('subject');
+   await refresh();
+   el('grade').value=keepGrade;filterSubjects();el('subject').value=keepSubject;populateJuries();el('jury').value='';
+   ['ah','am','ph','pm'].forEach(i=>el(i).value='');
+   validateEntryForm();
+   el('launchMsg').textContent='Lançamento guardado. Classe e disciplina mantidas; seleccione o próximo júri.';
+ }catch(err){
+   el('launchMsg').textContent='Não foi possível concluir o lançamento: '+(err?.message||'erro desconhecido')+'. Verifique os Registos antes de tentar novamente.';
+ }finally{
+   btn.disabled=false;
+   btn.textContent='Enviar para a base central';
+ }
+}
 function populateJuries(){let centreId=v('centre'),classId=v('grade'),list=juries.filter(j=>j.centre_id===centreId&&j.class_id===classId).sort((a,b)=>Number(a.jury_number)-Number(b.jury_number));el('jury').innerHTML=list.length?'<option value="">Seleccione o júri</option>'+list.map(j=>`<option value="${j.jury_number}">Júri ${String(j.jury_number).padStart(2,'0')}</option>`).join(''):'<option value="">Não há júris cadastrados para este centro/subcentro</option>';el('jury').disabled=!list.length}
 el('centre').addEventListener('change',()=>{populateJuries();loadSelectedRoster();el('launchMsg').textContent='Centro/subcentro seleccionado. Seleccione também a classe para carregar os júris correspondentes.'});el('grade').addEventListener('change',()=>{el('subject').value='';filterSubjects();populateJuries();loadSelectedRoster();});
 el('jury').addEventListener('change',loadSelectedRoster);
