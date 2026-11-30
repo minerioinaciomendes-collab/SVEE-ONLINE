@@ -2,7 +2,7 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SVEE Online — Estatística de Exames</title>
+<title>SVEE Online — Estatística de Exames (Versão 2)</title>
 <style>
 :root{--n:#153a60;--b:#236a9e;--bg:#f2f5f8;--line:#cbd5df}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Arial;color:#1e2934}
@@ -73,7 +73,7 @@ table{border-collapse:collapse;width:100%;margin-top:10px;font-size:12px}th,td{b
 <section id="dash" class="card hidden"><div id="welcomeBox" style="padding:12px;border:1px solid #d7e5df;border-radius:10px;margin-bottom:14px"><h2 id="welcomeTitle">Bem-vindo à SVEE Online!</h2><p id="welcomeText">Seleccione uma opção de trabalho autorizada.</p></div><h2>Estatística geral da escola</h2><div class="stats"><div class="stat">Propostos<strong id="sP">0</strong></div><div class="stat">Presentes<strong id="sA">0</strong></div><div class="stat">Faltosos<strong id="sF">0</strong></div><div class="stat">Júris<strong id="sJ">0</strong></div></div><h3>Resumo por disciplina</h3><div id="dashTable"></div><p class="small">O centro de exames vê todos os dados; cada subcentro vê apenas os seus lançamentos, conforme o perfil atribuído.</p></section>
 <section id="launch" class="card hidden"><h2>Lançamento por júri e disciplina</h2><div class="grid">
 <div><label>Data do exame</label><input id="date" type="date"></div><div><label>Centro/subcentro</label><select id="centre"><option value="">A carregar centros...</option></select></div><div><label>Júri</label><select id="jury" disabled><option value="">Seleccione primeiro o centro/subcentro</option></select></div><div><label>Classe</label><select id="grade"><option value="">Seleccione a classe</option></select></div><div><label>Disciplina</label><select id="subject"><option value="">Seleccione a disciplina</option></select></div>
-<div><label>Propostos H (cadastro central)</label><input id="ph" type="number" min="0" step="1" value="0" readonly></div><div><label>Propostas M (cadastro central)</label><input id="pm" type="number" min="0" step="1" value="0" readonly></div><div><label>Presentes H</label><input id="ah" type="number" min="0" step="1" value="0" oninput="validateEntryForm()"></div><div><label>Presentes M</label><input id="am" type="number" min="0" step="1" value="0" oninput="validateEntryForm()"></div></div>
+<div><label>Propostos H (cadastro central)</label><input id="ph" type="number" min="0" step="1" value="0" readonly></div><div><label>Propostas M (cadastro central)</label><input id="pm" type="number" min="0" step="1" value="0" readonly></div><div><label>Presentes H</label><input id="ah" type="number" min="0" step="1" value="" placeholder="" oninput="validateEntryForm()"></div><div><label>Presentes M</label><input id="am" type="number" min="0" step="1" value="" placeholder="" oninput="validateEntryForm()"></div></div>
 <div class="actions"><button type="button" class="alt" onclick="refresh()">Carregar/actualizar centros</button><button id="sendEntryBtn" onclick="saveEntry()">Enviar para a base central</button><button class="alt" onclick="clearForm()">Limpar</button></div><div id="launchMsg" class="message">Os dados serão enviados para a base de dados online.</div></section>
 <section id="records" class="card hidden"><h2>Registos recebidos</h2><div id="recordsTable"></div></section>
 <section id="admin" class="card hidden"><h2>Administração — classes e disciplinas</h2><p class="small">Apenas o perfil central pode criar, activar ou desactivar opções. As opções desactivadas deixam de aparecer nos novos lançamentos; os exames antigos permanecem intactos.</p><div class="grid"><div><label>Nova classe</label><input id="newClass" placeholder="Ex.: 10.ª Classe"></div><div class="actions" style="align-items:end"><button onclick="addRegistry('exam_classes','newClass','classesMsg')">Registar classe</button></div><div><label>Classe da disciplina</label><select id="subjectClass"><option value="">Seleccione a classe</option></select></div><div><label>Nova disciplina</label><input id="newSubject" placeholder="Ex.: Matemática"></div><div class="actions" style="align-items:end"><button onclick="addSubject()">Registar disciplina</button></div></div><div id="classesMsg" class="message">Classes registadas.</div><div id="classesList"></div><div id="subjectsMsg" class="message">Disciplinas registadas.</div><div id="subjectsList"></div><hr><h2>Cadastro central dos alunos propostos</h2><p class="small">Registe uma única vez os propostos por classe, centro/subcentro e júri. Os dados serão carregados automaticamente nos lançamentos.</p><div class="grid"><div><label>Classe</label><select id="rosterClass"></select></div><div><label>Centro/subcentro</label><select id="rosterCentre"></select></div><div><label>Júri</label><select id="rosterJury"></select></div><div><label>Propostos H</label><input id="rosterH" type="number" min="0" step="1" value="0"></div><div><label>Propostas M</label><input id="rosterM" type="number" min="0" step="1" value="0"></div></div><div class="actions"><button onclick="saveRoster()">Guardar cadastro do júri</button><button class="alt" onclick="loadRosters()">Actualizar cadastro</button></div><div id="rosterMsg" class="message">Seleccione classe, centro e júri.</div><div id="rosterTable"></div><div class="actions"><button class="alt" onclick="loadRegistries()">Actualizar listas</button></div></section>
@@ -157,23 +157,22 @@ function refreshRosterJuries(){
 }
 el('rosterClass')?.addEventListener('change',refreshRosterJuries);
 el('rosterCentre')?.addEventListener('change',refreshRosterJuries);
-renderRosterTable();
-
-    if(el('launchMsg')){
-      el('launchMsg').textContent=
-        'Propostos carregados. Registos encontrados: '+rosterRows.length+'.';
-    }
-
+async function loadRosters(){
+  if(!sb||!session)return;
+  try{
+    let q=sb.from('jury_rosters').select('*').order('class_id').order('centre_id').order('jury_number');
+    if(profile&&profile.role==='subcentre'&&profile.centre_id)q=q.eq('centre_id',profile.centre_id);
+    const result=await q;
+    if(result.error)throw result.error;
+    rosterRows=result.data||[];
+    renderRosterTable();
+    if(el('rosterMsg'))el('rosterMsg').textContent='Propostos carregados: '+rosterRows.length+' registos.';
     await loadSelectedRoster();
-
   }catch(err){
     rosterRows=[];
-
     const msg='Falha ao carregar propostos: '+err.message;
-
-    if(el('launchMsg'))el('launchMsg').textContent=msg;
     if(el('rosterMsg'))el('rosterMsg').textContent=msg;
-
+    if(el('launchMsg'))el('launchMsg').textContent=msg;
     renderRosterTable();
   }
 }
@@ -255,7 +254,7 @@ async function saveEntry(){if(!session||!profile){el('launchMsg').textContent='E
 let selectedClass=classesList.find(c=>c.id===v('grade')&&c.active),selectedSubject=subjectsList.find(s=>s.name===v('subject')&&s.class_id===v('grade')&&s.active);if(!selectedClass||!selectedSubject){el('launchMsg').textContent='Lançamento bloqueado: a disciplina não está activa ou não pertence à classe seleccionada.';return}let payload={exam_date:v('date'),centre_id:centre.id,class_id:selectedClass.id,jury:'Júri '+String(juryNumber).padStart(2,'0'),jury_number:juryNumber,grade:selectedClass.name,discipline:v('subject'),proposed_h:ph,proposed_m:pm,present_h:ah,present_m:am,created_by:session.user.id};
 // Bloqueio preventivo de duplicação: mesma data, centro, júri, classe e disciplina.
 let dup=await sb.from('exam_entries').select('id').eq('exam_date',payload.exam_date).eq('centre_id',payload.centre_id).eq('jury_number',payload.jury_number).eq('grade',payload.grade).eq('discipline',payload.discipline).limit(1);if(dup.error){el('launchMsg').textContent='Não foi possível verificar duplicação: '+dup.error.message+' — envio bloqueado por segurança.';return}if(dup.data&&dup.data.length){el('launchMsg').textContent='Lançamento bloqueado: já existe um registo para esta data, centro, júri, classe e disciplina. Use a área de registos para verificar ou corrigir o existente.';return}
-let {error}=await sb.from('exam_entries').insert(payload);if(error){el('launchMsg').textContent=(error.code==='23505'?'Lançamento bloqueado: já existe um registo correspondente.':'Erro: '+error.message)}else{el('launchMsg').textContent='Lançamento enviado e guardado na base central.';clearForm();await refresh()}}
+let {error}=await sb.from('exam_entries').insert(payload);if(error){el('launchMsg').textContent=(error.code==='23505'?'Lançamento bloqueado: já existe um registo correspondente.':'Erro: '+error.message)}else{el('launchMsg').textContent='Lançamento enviado e guardado na base central.';const keepGrade=v('grade'),keepSubject=v('subject');await refresh();el('grade').value=keepGrade;filterSubjects();el('subject').value=keepSubject;populateJuries();el('jury').value='';['ah','am'].forEach(i=>el(i).value='');el('ph').value='';el('pm').value='';validateEntryForm();el('launchMsg').textContent='Lançamento guardado. Classe e disciplina mantidas; seleccione o próximo júri.';}}
 function populateJuries(){let centreId=v('centre'),classId=v('grade'),list=juries.filter(j=>j.centre_id===centreId&&j.class_id===classId).sort((a,b)=>Number(a.jury_number)-Number(b.jury_number));el('jury').innerHTML=list.length?'<option value="">Seleccione o júri</option>'+list.map(j=>`<option value="${j.jury_number}">Júri ${String(j.jury_number).padStart(2,'0')}</option>`).join(''):'<option value="">Não há júris cadastrados para este centro/subcentro</option>';el('jury').disabled=!list.length}
 el('centre').addEventListener('change',()=>{populateJuries();loadSelectedRoster();el('launchMsg').textContent='Centro/subcentro seleccionado. Seleccione também a classe para carregar os júris correspondentes.'});el('grade').addEventListener('change',()=>{el('subject').value='';filterSubjects();populateJuries();loadSelectedRoster();});
 el('jury').addEventListener('change',loadSelectedRoster);
