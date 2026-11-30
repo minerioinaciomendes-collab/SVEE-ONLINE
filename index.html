@@ -364,7 +364,7 @@ function report(){
     '</div><div class="report-right-column">'+
     `<div class="report-basic">${topRight?block(topRight):''}</div>`+
     `<div class="report-nacala">${bottomRight?block(bottomRight):''}</div>`+
-    `<div class="report-general">${summaryHtml}</div></div></div>';
+    `<div class="report-general">${summaryHtml}</div></div></div>`;
   printArea.innerHTML=out;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
