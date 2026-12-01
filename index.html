@@ -138,7 +138,7 @@ populateJuries();
   if(r.error){el('launchMsg').textContent='Centros e júris carregados, mas houve erro ao consultar exam_entries: '+r.error.message;return}
   entries=r.data||[];
   if(profile&&profile.role==='central')await loadPartData();
-  renderDashboard();renderRecords();
+  renderDashboard();renderRecords();if(profile&&profile.role==='central')await loadQuarantine();
   let subjects=[...new Set(entries.map(x=>x.discipline).filter(Boolean))].sort();
   el('fs').innerHTML='<option value="">Todas as disciplinas registadas</option>'+subjects.map(x=>`<option>${esc(x)}</option>`).join('');el('fg').innerHTML='<option value="">Todas as classes</option><option value="6ª">6ª</option><option value="9ª">9ª</option>';
   report();
