@@ -232,7 +232,7 @@ async function saveRoster(){
  el('rosterMsg').textContent='Cadastro dos propostos guardado na base central.';
  await loadRosters();
 }
-async async function loadSelectedRoster(){
+async function loadSelectedRoster(){
   if(!sb||!session)return;
   selectedRosterId=null;
 
