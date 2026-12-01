@@ -245,7 +245,7 @@ async function loadSelectedRoster(){
   el('launchMsg').textContent='A consultar os propostos deste júri...';
 
   try{
-    const q=await sb.from('jury_rosters')
+    let q=await sb.from('jury_rosters')
       .select('id,class_id,centre_id,jury_number,proposed_h,proposed_m')
       .eq('centre_id',cid)
       .eq('class_id',cl)
@@ -326,7 +326,7 @@ async function saveEntry(){
  }
 }
 function populateJuries(){let centreId=v('centre'),classId=v('grade'),list=juries.filter(j=>j.centre_id===centreId&&j.class_id===classId).sort((a,b)=>Number(a.jury_number)-Number(b.jury_number));el('jury').innerHTML=list.length?'<option value="">Seleccione o júri</option>'+list.map(j=>`<option value="${j.jury_number}">Júri ${String(j.jury_number).padStart(2,'0')}</option>`).join(''):'<option value="">Não há júris cadastrados para este centro/subcentro</option>';el('jury').disabled=!list.length}
-el('centre').addEventListener('change',()=>{populateJuries();loadSelectedRoster();el('launchMsg').textContent='Centro/subcentro seleccionado. Seleccione também a classe para carregar os júris correspondentes.'});el('grade').addEventListener('change',()=>{el('subject').value='';filterSubjects();populateJuries();loadSelectedRoster();});
+el('centre').addEventListener('change',()=>{populateJuries();loadSelectedRoster();el('launchMsg').textContent='Centro/subcentro seleccionado. Seleccione também a classe para carregar os júris correspondentes.'});el('grade').addEventListener('change',()=>{el('subject').value='';filterSubjects();populateJuries();loadSelectedRoster();});el('subject').addEventListener('change',loadSelectedRoster);
 el('jury').addEventListener('change',loadSelectedRoster);
 function clearForm(){el('jury').value='';el('grade').value='';filterSubjects();el('subject').value='';['ph','pm','ah','am'].forEach(i=>el(i).value=0);loadSelectedRoster();validateEntryForm()}
 function renderDashboard(){let t=totalsOfficial(entries);el('sP').textContent=t.ph+t.pm;el('sA').textContent=t.ah+t.am;el('sF').textContent=t.fh+t.fm;el('sJ').textContent=new Set(entries.map(x=>x.centre_id+'|'+x.jury)).size;let map={};entries.forEach(x=>(map[x.discipline]??=[]).push(x));el('dashTable').innerHTML='<table><tr><th>Disciplina</th><th>Propostos</th><th>Presentes</th><th>Faltosos</th><th>% presença</th></tr>'+Object.keys(map).sort().map(k=>{let z=totalsOfficial(map[k]),p=z.ph+z.pm;return `<tr><td>${esc(k)}</td><td>${p}</td><td>${z.ah+z.am}</td><td>${z.fh+z.fm}</td><td>${p?((z.ah+z.am)/p*100).toFixed(1):0}%</td></tr>`}).join('')+'</table>'}
