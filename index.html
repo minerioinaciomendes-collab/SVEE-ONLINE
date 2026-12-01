@@ -240,11 +240,12 @@ async function loadSelectedRoster(){
   if(!cid||!cl||!jn){validateEntryForm();return}
   el('launchMsg').textContent='A consultar os propostos deste júri...';
   try{
-    let q=sb.from('jury_rosters').select('id,class_id,centre_id,jury_number,discipline,proposed_h,proposed_m').eq('centre_id',cid).eq('class_id',cl).eq('jury_number',jn);
-    q=isNinthClass(cl)?q.eq('discipline',subject):q.is('discipline',null);
-    const result=await q.limit(1);
+    let query=sb.from('jury_rosters').select('id,class_id,centre_id,jury_number,discipline,proposed_h,proposed_m').eq('centre_id',cid).eq('class_id',cl).eq('jury_number',jn);
+    const result=await query;
     if(result.error){el('launchMsg').textContent='Não foi possível carregar os propostos: '+result.error.message;validateEntryForm();return}
-    const row=(result.data||[])[0];selectedRosterId=row?.id||null;
+    const rows=result.data||[];
+    const row=isNinthClass(cl)?rows.find(r=>r.discipline===subject):rows.find(r=>r.discipline===null||r.discipline===undefined);
+    selectedRosterId=row?.id||null;
     if(!row){el('launchMsg').textContent='Não existem propostos cadastrados para este centro, classe e júri.';validateEntryForm();return}
     el('ph').value=Number(row.proposed_h??0);el('pm').value=Number(row.proposed_m??0);
     el('launchMsg').textContent='Propostos carregados automaticamente: H '+row.proposed_h+', M '+row.proposed_m+'.';
