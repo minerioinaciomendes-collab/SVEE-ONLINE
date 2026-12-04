@@ -122,7 +122,7 @@ async function refresh(){
   el('centre').innerHTML='<option value="">Seleccione o centro/subcentro</option>'+centres.map(x=>`<option value="${x.id}">${esc((x.code||'')+' — '+(x.name||''))}</option>`).join('');
   el('centre').disabled=false;
   if(profile&&profile.role==='subcentre'&&profile.centre_id&&centres.some(x=>x.id===profile.centre_id)){el('centre').value=profile.centre_id;el('centre').disabled=true;}else{if(previous&&centres.some(x=>x.id===previous))el('centre').value=previous;el('centre').disabled=false;}
-  let j=await sb.from('juries').select('jury_number,centre_id,class_id').order('jury_number');
+  let j=await sb.from('juries').select('jury_number,centre_id,class_id').eq('class_id',selectedDashboardClassId).order('jury_number');
   if(j.error){
     juries=[];populateJuries();
     el('launchMsg').textContent='Centros carregados ('+centres.length+'), mas não foi possível carregar júris: '+j.error.message+'. Verifique a política SELECT/RLS da tabela juries.';return
@@ -208,7 +208,7 @@ async function addClassJuries(){
  const payload=nums.map(jury_number=>({class_id:cl,centre_id:cid,jury_number}));
  const q=await sb.from('juries').upsert(payload,{onConflict:'class_id,jury_number',ignoreDuplicates:true});
  if(q.error){el('juryManagerMsg').textContent='Não foi possível cadastrar os júris: '+q.error.message;return}
- const loaded=await sb.from('juries').select('jury_number,centre_id,class_id').order('jury_number');
+ const loaded=await sb.from('juries').select('jury_number,centre_id,class_id').eq('class_id',cl).order('jury_number');
  if(loaded.error){el('juryManagerMsg').textContent='Cadastro efectuado, mas não foi possível actualizar a lista: '+loaded.error.message;return}
  juries=loaded.data||[];el('newJuryNumbers').value='';populateJuries();refreshRosterJuries();renderClassJuries();
  el('juryManagerMsg').textContent=nums.length+' número(s) processado(s) para '+(classesList.find(c=>c.id===cl)?.name||'a classe seleccionada')+'. Os júris já existentes foram preservados.';
