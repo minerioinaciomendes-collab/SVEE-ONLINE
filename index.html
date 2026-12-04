@@ -332,22 +332,39 @@ async function saveEntry(){
  const selectedClass=classesList.find(c=>c.id===v('grade')&&c.active);
  const selectedSubject=subjectsList.find(s=>s.name===v('subject')&&s.class_id===v('grade')&&s.active);
  if(!selectedClass||!selectedSubject){el('launchMsg').textContent='Lançamento bloqueado: a disciplina não está activa ou não pertence à classe seleccionada.';return}
+ let correctionRosterId=selectedRosterId;
+ if(correcting){
+   // Reconfirm the exact reference roster immediately before submission.
+   // Do not rely solely on the UI's previously cached selectedRosterId.
+   const ninth=isNinthClass(selectedClass.id);
+   const area=ninth?getNinthArea(selectedSubject.name):null;
+   const reference=ninth?getNinthReference(area):null;
+   if(ninth&&!reference){el('launchMsg').textContent='Não foi possível determinar a disciplina de referência desta área.';return}
+   let rosterQuery=sb.from('jury_rosters').select('id')
+     .eq('centre_id',centre.id).eq('class_id',selectedClass.id).eq('jury_number',juryNumber);
+   rosterQuery=ninth?rosterQuery.eq('discipline',reference):rosterQuery.is('discipline',null);
+   const freshRoster=await rosterQuery.maybeSingle();
+   if(freshRoster.error){el('launchMsg').textContent='Não foi possível confirmar o cadastro de propostos: '+freshRoster.error.message;return}
+   if(!freshRoster.data){el('launchMsg').textContent='O cadastro de referência não foi encontrado para este centro, classe e júri. A retificação não foi enviada.';return}
+   correctionRosterId=freshRoster.data.id;
+   selectedRosterId=correctionRosterId;
+ }
  const payload={exam_date:v('date'),centre_id:centre.id,class_id:selectedClass.id,jury:'Júri '+String(juryNumber).padStart(2,'0'),jury_number:juryNumber,grade:selectedClass.name,discipline:v('subject'),proposed_h:ph,proposed_m:pm,present_h:ah,present_m:am,created_by:session.user.id};
  btn.disabled=true;
  btn.textContent='A enviar…';
  el('launchMsg').textContent='A verificar e a enviar o lançamento. Aguarde e não volte a tocar no botão.';
  try{
-   const correction=correcting?{roster_id:selectedRosterId,new_proposed_h:newPh,new_proposed_m:newPm,reason:(el('correctionReason').value||'').trim()||'Não informado pelo subcentro.'}:null;
+   const correction=correcting?{roster_id:correctionRosterId,new_proposed_h:newPh,new_proposed_m:newPm,reason:(el('correctionReason').value||'').trim()||'Não informado pelo subcentro.'}:null;
    const result=await sb.rpc('submit_exam_entry_with_correction',{p_entry:payload,p_correction:correction});
    if(result.error){if(result.error.code==='23505'){el('launchMsg').textContent='Este lançamento ou uma retificação pendente já existe para este júri. Consulte os Registos e as solicitações.';return}throw result.error;}
-   el('launchMsg').textContent=correcting?'Dados estatísticos recebidos. Retificação enviada e pendente de aprovação central.':'Lançamento enviado e guardado na base central.';
+   el('launchMsg').textContent=correcting?'Pedido de retificação e presentes recebidos. Os presentes ficam pendentes e não serão contabilizados até à aprovação central.':'Lançamento enviado e guardado na base central.';
    const keepGrade=v('grade'),keepSubject=v('subject'),keepDate=v('date'),keepCentre=v('centre');
    await refresh();
    if(pinnedSelection){restorePinnedValues(pinnedSelection);}else{el('date').value=keepDate;el('centre').value=keepCentre;el('grade').value=keepGrade;filterSubjects();el('subject').value=keepSubject;populateJuries();}
    el('jury').value='';
    ['ah','am','ph','pm','correctionH','correctionM','correctionReason'].forEach(i=>el(i).value='');el('requestCorrection').checked=false;el('correctionFields').classList.add('hidden');
    validateEntryForm();
-   el('launchMsg').textContent=correcting?'Lançamento estatístico guardado e retificação enviada para aprovação. Seleccione o próximo júri.':'Lançamento guardado. Classe e disciplina mantidas; seleccione o próximo júri.';
+   el('launchMsg').textContent=correcting?'Pedido e presentes guardados como pendentes. Nada foi contabilizado nos registos oficiais. Seleccione o próximo júri.':'Lançamento guardado. Classe e disciplina mantidas; seleccione o próximo júri.';
  }catch(err){
    el('launchMsg').textContent='Não foi possível concluir o lançamento: '+(err?.message||'erro desconhecido')+'. Verifique os Registos antes de tentar novamente.';
  }finally{
