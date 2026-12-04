@@ -169,7 +169,7 @@ BEGIN
          req.new_proposed_m,
          (pending->>'present_h')::integer,
          (pending->>'present_m')::integer,
-         req.submitted_by);
+         (select auth.uid()));
     END IF;
   END IF;
 
