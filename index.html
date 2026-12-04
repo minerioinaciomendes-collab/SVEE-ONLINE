@@ -469,7 +469,7 @@ async function savePartRoster(){if(profile?.role!=='central')return;const class_
 function updatePartAbsents(){const r=partRosterRows.find(x=>x.class_id===selectedDashboardClassId),h=Number(el('partPresentH')?.value||0),m=Number(el('partPresentM')?.value||0);if(el('partAbsentH'))el('partAbsentH').value=Math.max(0,Number(r?.proposed_h||0)-h);if(el('partAbsentM'))el('partAbsentM').value=Math.max(0,Number(r?.proposed_m||0)-m)}
 async function savePartEntry(){if(profile?.role!=='central')return;const exam_date=el('partDate').value,class_id=selectedDashboardClassId,subject_id=el('partEntrySubject').value,present_h=Number(el('partPresentH').value),present_m=Number(el('partPresentM').value),r=partRosterRows.find(x=>x.class_id===class_id);if(!exam_date||exam_date>new Date().toLocaleDateString('en-CA')||!class_id||!subject_id||!r||!Number.isInteger(present_h)||!Number.isInteger(present_m)||present_h<0||present_m<0||present_h>r.proposed_h||present_m>r.proposed_m){el('partEntryMsg').textContent='Preencha data, disciplina e presentes válidos (não superiores aos propostos).';return}const q=await sb.from('part_entries').upsert({exam_date,class_id,subject_id,present_h,present_m,created_by:session.user.id},{onConflict:'exam_date,class_id,subject_id'});el('partEntryMsg').textContent=q.error?'Erro: '+q.error.message:'Presença PART. guardada.';if(!q.error){el('partPresentH').value='';el('partPresentM').value='';await loadPartData()}}
 function report(){
-  const printArea=el('printArea');if(!profile||profile.role!=='central'){printArea.innerHTML='';return}if(!entries.length&&!partEntryRows.length){printArea.innerHTML='<p>Sem dados recebidos.</p>';return}
+  const printArea=el('printArea');if(!profile||profile.role!=='central'){printArea.innerHTML='';return}if(!entries.length&&!partEntryRows.length&&(!isNinthClass(selectedDashboardClassId)||(!ninthStatsRows.length&&!ninthPesdRows.length))){printArea.innerHTML='<p>Sem dados recebidos.</p>';return}
   const date=v('fd'),subject=v('fs'),grade=v('fg'),year=v('fy')||'2026';
   if(!selectedDashboardClassId){printArea.innerHTML='<p>Seleccione primeiro a classe no painel inicial.</p>';return}const filtered=entries.filter(x=>x.class_id===selectedDashboardClassId&&(!date||x.exam_date===date)&&(!year||String(x.exam_date||'').startsWith(year))&&(!subject||x.discipline===subject));
   const mainCentre=centres.find(c=>/^CE[-_]/i.test(c.code||''))||centres.find(c=>profile&&c.id===profile.centre_id)||centres[0]||null;
@@ -498,7 +498,7 @@ function report(){
    const pesdRows=ninthPesdRows.filter(x=>x.class_id===selectedDashboardClassId&&(!subject||x.discipline===subject));
    const pesdPresent=pesdRows.reduce((a,x)=>({m:a.m+Number(x.present_m||0),hm:a.hm+Number(x.present_hm||0)}),{m:0,hm:0});
    const totalPresent={m:ft.am,hm:ft.ah+ft.am};
-   const dayPresent={m:Math.max(0,totalPresent.m-pesdPresent.m),hm:Math.max(0,totalPresent.hm-pesdPresent.hm)};
+   const dayPresent={m:totalPresent.m-pesdPresent.m,hm:totalPresent.hm-pesdPresent.hm};
    const modalities=['C. Diurno','PESD'];
    const rows=modalities.map(mod=>{const triple=getStat(mod,'3/3'),drop=getStat(mod,'Desistentes'),excluded=getSectionStat(mod,'Excluídos'),enrolled=getSectionStat(mod,'Inscritos'),present=mod==='PESD'?pesdPresent:dayPresent;const absent={m:Math.max(0,enrolled.m-present.m),hm:Math.max(0,enrolled.hm-present.hm)};return {mod,triple,drop,excluded,enrolled,present,absent}});
    const total=key=>rows.reduce((a,r)=>({m:a.m+r[key].m,hm:a.hm+r[key].hm}),{m:0,hm:0});
