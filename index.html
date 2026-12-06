@@ -124,7 +124,19 @@ table{border-collapse:collapse;width:100%;margin-top:10px;font-size:12px}th,td{b
 </div>
 <div class="actions"><button type="button" onclick="saveManagedAssociation()">Guardar associação</button><button type="button" class="alt" onclick="resetManagedAssociationForm()">Limpar selecção</button><button type="button" class="alt" onclick="loadAssociationManagement()">Actualizar</button></div>
 <div id="adminAssociationsMsg" class="message">A carregar associações existentes…</div>
-<h4>Associações registadas na classe seleccionada</h4><div id="adminAssociationsTable"></div></div>
+<h4>Associações registadas na classe seleccionada</h4><div id="adminAssociationsTable"></div>
+<div class="card" style="margin-top:18px">
+<h3>Auditoria das associações</h3>
+<p class="small">Registo cronológico das novas associações, activaçōes e desactivações efectuadas a partir desta actualização. O histórico anterior à activação da auditoria não é reconstruído.</p>
+<div class="grid">
+<div><label for="auditClassFilter">Filtrar por classe</label><select id="auditClassFilter" onchange="renderAssociationAudit()"><option value="">Todas as classes</option></select></div>
+<div><label for="auditOperationFilter">Filtrar por operação</label><select id="auditOperationFilter" onchange="renderAssociationAudit()"><option value="">Todas as operações</option><option value="associado">Associação</option><option value="activado">Activação</option><option value="desactivado">Desactivação</option></select></div>
+<div><label for="auditSearch">Pesquisar responsável, administrador ou centro</label><input id="auditSearch" type="search" placeholder="Escreva para pesquisar…" oninput="renderAssociationAudit()"></div>
+</div>
+<div class="actions"><button type="button" class="alt" onclick="loadAssociationAudit()">Actualizar auditoria</button></div>
+<div id="associationAuditMsg" class="message">A carregar histórico…</div>
+<div id="associationAuditTable"></div>
+</div></div>
 <div id="adminClassesModule" class="card hidden"><h3>Gestão de classes</h3><p class="small">Consulte as classes registadas e altere o estado entre activo e inactivo. A desactivação não elimina os dados históricos.</p><div class="actions"><button type="button" onclick="openClassRegistration()">Registar nova classe</button><button type="button" class="alt" onclick="loadRegistries().then(renderAdminClassList)">Actualizar classes</button></div><div id="adminClassesList"></div></div></section><section id="admin" class="card hidden"><h2>Configuração da classe — disciplinas, júris e indicadores</h2>
 
 
@@ -152,6 +164,7 @@ const el=id=>document.getElementById(id),v=id=>el(id).value.trim(),n=id=>Math.ma
 function getClassOperationalCentres(classId=selectedDashboardClassId){if(!classId)return [];const active=centres.filter(c=>c.active===true);if(profile?.role==='central')return active.filter(c=>String(c.code||'').toUpperCase().replace('_','-')==='CE-01'||(rosterCentreAccessLoaded&&activeRosterCentreIds.includes(c.id)));if(profile?.role==='subcentre'&&profile.centre_id&&userClassAccessLoaded&&userClassAccessIds.includes(classId))return active.filter(c=>c.id===profile.centre_id);return [];}
 function section(id){if(['dash','statsSelectionScreen','launch','records','admin','administration','report','classRegisterScreen'].includes(id)&&(!session||!profile)){id='login'}if((id==='admin'||id==='administration'||id==='report'||id==='classRegisterScreen')&&(!profile||profile.role!=='central')){el('loginMsg').textContent='Acesso restrito: esta funcionalidade está disponível apenas para o utilizador central.';return}document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));el(id).classList.remove('hidden');const nav=el('mainNav');if(nav){if(session&&profile&&selectedDashboardClassId){nav.classList.remove('hidden');if(id==='dash'){const host=el('dashboardClassContent');host.insertBefore(nav,el('dashboardClassTitle'))}else{el(id).prepend(nav)}}else{nav.classList.add('hidden')}}if(id==='administration'){document.querySelectorAll('#administration [id$=Module]').forEach(x=>x.classList.add('hidden'));loadCentreManagement();if(profile?.is_primary_admin===true)loadManagedUsers();loadRegistries().then(renderAdminClassList);}if(id==='admin'){loadRegistries().then(()=>{loadThreeThree();loadNinthGeneralStats();loadPartData()});loadCorrections();}if(id==='report'){Promise.all([loadThreeThree(),loadNinthGeneralStats()]).then(report)}if(id==='launch'){const cb=el('correctionBox');if(cb){const show=!!profile&&profile.role!=='central';cb.classList.toggle('hidden',!show);cb.style.display=show?'block':'none';}if(!session){el('launchMsg').textContent='Entre no sistema para carregar os centros e subcentros.'}else{updatePinControls();refresh()}}}
 let managedAssociations=[];
+let associationAuditRows=[];
 function associationMessage(message,isError=false){const box=el('adminAssociationsMsg');if(box){box.textContent=message;box.style.color=isError?'#9b1c1c':'';box.classList.remove('hidden')}}
 function resetManagedAssociationForm(){if(el('associationUser'))el('associationUser').value='';if(el('associationCentre'))el('associationCentre').value='';associationMessage('Selecção limpa. Escolha a classe, o responsável e o centro/subcentro.')}
 function populateAssociationSelectors(){
@@ -169,9 +182,29 @@ async function loadAssociationManagement(){
  associationMessage('A carregar utilizadores, classes, centros e associações…');
  try{const data=await callUserManagement({action:'list'});managedUsers=data.users||[];classesList=data.classes||classesList;centres=data.centres||centres;managedCentres=centres;
  managedAssociations=managedUsers.flatMap(u=>(u.associations||[]).map(a=>({...a,user_name:u.full_name||u.email||'Responsável',user_email:u.email||''})));
- populateAssociationSelectors();renderAssociationTable();const activeCount=managedAssociations.filter(a=>a.active).length;
+ populateAssociationSelectors();renderAssociationTable();loadAssociationAudit().catch(e=>associationAuditMessage('Não foi possível carregar a auditoria: '+(e?.message||e),true));const activeCount=managedAssociations.filter(a=>a.active).length;
  associationMessage('Dados carregados. '+managedUsers.filter(u=>u.role==='subcentre').length+' responsáveis e '+activeCount+' associações activas.');
  }catch(e){associationMessage('Não foi possível carregar as associações: '+(e?.message||e),true)}
+}
+
+function associationAuditMessage(message,isError=false){const box=el('associationAuditMsg');if(box){box.textContent=message;box.style.color=isError?'#9b1c1c':'';box.classList.remove('hidden')}}
+async function loadAssociationAudit(){
+ if(!profile||profile.is_primary_admin!==true){associationAuditMessage('Acesso reservado ao Administrador Central Principal.',true);return}
+ associationAuditMessage('A carregar o histórico de alterações…');
+ try{
+  const data=await callUserManagement({action:'list_audit'});associationAuditRows=data.audit||[];
+  const filter=el('auditClassFilter');if(filter){const old=filter.value;filter.innerHTML='<option value="">Todas as classes</option>'+classesList.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');filter.value=old}
+  renderAssociationAudit();associationAuditMessage(associationAuditRows.length+' registo(s) de auditoria carregado(s).');
+ }catch(e){associationAuditMessage('Não foi possível carregar a auditoria: '+(e?.message||e),true);throw e}
+}
+function renderAssociationAudit(){
+ const host=el('associationAuditTable');if(!host)return;
+ const classId=el('auditClassFilter')?.value||'',operation=el('auditOperationFilter')?.value||'',term=(el('auditSearch')?.value||'').trim().toLocaleLowerCase();
+ const rows=associationAuditRows.filter(x=>(!classId||x.class_id===classId)&&(!operation||x.operation===operation)&&(!term||[x.user_name,x.actor_name,x.centre_label,x.class_name].some(v=>(v||'').toLocaleLowerCase().includes(term))));
+ if(!rows.length){host.innerHTML='<p class="small">Não existem registos que correspondam aos filtros. As alterações anteriores à activação da auditoria não estão disponíveis neste histórico.</p>';return}
+ const labels={associado:'Associação criada',activado:'Associação activada',desactivado:'Associação desactivada'};
+ const html=rows.map(x=>{const when=x.changed_at?new Date(x.changed_at).toLocaleString('pt-MZ',{dateStyle:'short',timeStyle:'short'}):'—';return '<tr><td>'+esc(when)+'</td><td class="left">'+esc(x.user_name||'—')+'</td><td>'+esc(x.class_name||'—')+'</td><td class="left">'+esc(x.centre_label||'—')+'</td><td>'+esc(labels[x.operation]||x.operation||'—')+'</td><td class="left">'+esc(x.actor_name||'—')+'</td></tr>'}).join('');
+ host.innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>Data e hora</th><th>Responsável</th><th>Classe</th><th>Centro/subcentro</th><th>Operação</th><th>Administrador responsável</th></tr></thead><tbody>'+html+'</tbody></table></div>';
 }
 function renderAssociationTable(){
  const host=el('adminAssociationsTable');if(!host)return;const classId=el('associationClass')?.value;
