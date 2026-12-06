@@ -289,15 +289,16 @@ async function refresh(){
     juries=[];populateJuries();
     el('launchMsg').textContent='Centros carregados ('+centres.length+'), mas não foi possível carregar júris: '+j.error.message+'. Verifique a política SELECT/RLS da tabela juries.';return
   }
-if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;juries=j.data||[];populateJuries();
+if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;juries=j.data||[];
 await loadRegistries();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
+ const allowedCentreIds=new Set(getClassOperationalCentres(classId).map(c=>c.id));juries=juries.filter(x=>allowedCentreIds.has(x.centre_id));populateJuries();
  const refreshedOperationalCentres=getClassOperationalCentres(classId);el('centre').innerHTML='<option value="">Seleccione o centro/subcentro</option>'+refreshedOperationalCentres.map(x=>`<option value="${x.id}">${esc(getCentreLabel(x,classId))}</option>`).join('');if(profile?.role==='subcentre'&&profile.centre_id&&refreshedOperationalCentres.some(x=>x.id===profile.centre_id)){el('centre').value=profile.centre_id;el('centre').disabled=true;}else if(previous&&refreshedOperationalCentres.some(x=>x.id===previous)){el('centre').value=previous;el('centre').disabled=false;}else{el('centre').value='';el('centre').disabled=false;}
 if(pinSnapshot){restorePinnedValues(pinSnapshot);}
 if(profile&&profile.role==='subcentre')await loadRosters();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
 populateJuries();
   let r=await sb.from('exam_entries').select('*').eq('class_id',classId).order('exam_date',{ascending:false});
   if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;if(r.error){el('launchMsg').textContent='Centros e júris carregados, mas houve erro ao consultar exam_entries: '+r.error.message;return}
-  entries=r.data||[];
+  entries=(r.data||[]).filter(x=>allowedCentreIds.has(x.centre_id));
   if(profile&&profile.role==='central')await loadPartData();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
   renderDashboard();renderRecords();if(profile&&profile.role==='central')await loadQuarantine();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
   let subjects=[...new Set([...subjectsList.filter(x=>x.class_id===selectedDashboardClassId&&x.active).map(x=>x.name),...entries.filter(x=>x.class_id===selectedDashboardClassId).map(x=>x.discipline)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
@@ -310,7 +311,7 @@ async function loadCorrections(){
  const box=el('correctionsTable'),notice=el('correctionNotice');if(box)box.textContent='A consultar solicitações…';
  const q=await sb.from('jury_roster_corrections').select('*').eq('class_id',classId).order('submitted_at',{ascending:false}).limit(150);
  if(requestId!==correctionDataRequest||classId!==selectedDashboardClassId)return;if(q.error){if(box)box.textContent='Erro ao carregar retificações: '+q.error.message;return}
- const rows=q.data||[],pending=rows.filter(x=>x.status==='pending');
+ const allowedIds=new Set(getClassOperationalCentres(classId).map(c=>c.id));const rows=(q.data||[]).filter(x=>allowedIds.has(x.centre_id)),pending=rows.filter(x=>x.status==='pending');
  if(notice)notice.textContent=pending.length?('Notificação: '+pending.length+' retificação(ões) aguardam confirmação central.'):'Não existem retificações pendentes.';const nav=el('correctionNav');if(nav)nav.textContent=pending.length?'Confirmar retificações — '+pending.length+' pendente(s)':'Confirmar retificações';
  if(!rows.length){if(box)box.innerHTML='<p>Não existem solicitações de retificação.</p>';return}
  box.innerHTML='<div style="overflow:auto"><table><tr><th>Submetida</th><th>Centro</th><th>Classe</th><th>Júri</th><th>Área/Disciplina</th><th>Anterior H/M</th><th>Solicitado H/M</th><th>Motivo</th><th>Estado</th><th>Acção</th></tr>'+rows.map(x=>{const ce=centres.find(z=>z.id===x.centre_id),cl=classesList.find(z=>z.id===x.class_id);return '<tr><td>'+esc(new Date(x.submitted_at).toLocaleString('pt-PT'))+'</td><td>'+esc(getCentreName(ce,x.class_id)||x.centre_id)+'</td><td>'+esc(cl?.name||'')+'</td><td>'+String(x.jury_number).padStart(2,'0')+'</td><td>'+esc(x.discipline||'—')+'</td><td>'+x.old_proposed_h+'/'+x.old_proposed_m+'</td><td><strong>'+x.new_proposed_h+'/'+x.new_proposed_m+'</strong></td><td class="left">'+esc(x.reason)+'</td><td>'+esc(x.status==='pending'?'Pendente':x.status==='approved'?'Aprovada':'Rejeitada')+'</td><td>'+(x.status==='pending'?'<button onclick="decideCorrection(\''+x.id+'\',true)">Aprovar</button> <button class="red" onclick="decideCorrection(\''+x.id+'\',false)">Rejeitar</button>':'—')+'</td></tr>'}).join('')+'</table></div>';
@@ -562,7 +563,7 @@ async function loadRosters(){
     if(profile&&profile.role==='subcentre'&&profile.centre_id)q=q.eq('centre_id',profile.centre_id);
     const result=await q;if(requestId!==rosterDataRequest||classId!==selectedDashboardClassId)return;
     if(result.error)throw result.error;
-    rosterRows=result.data||[];
+    const allowedCentreIds=new Set(getClassOperationalCentres(classId).map(c=>c.id));rosterRows=(result.data||[]).filter(x=>allowedCentreIds.has(x.centre_id));
     renderRosterTable();
     if(el('rosterMsg'))el('rosterMsg').textContent='Propostos carregados para esta classe: '+rosterRows.filter(r=>r.class_id===selectedDashboardClassId).length+' registos.';
     await loadSelectedRoster();
@@ -720,7 +721,7 @@ function renderDashboard(){
  el('dashboardClassTitle').textContent='Folha de trabalho — '+(cls?.name||'Classe seleccionada');
  let overview='';
  if(isNinth){
-  const rr=rosterRows.filter(r=>r.class_id===selectedDashboardClassId);
+  const allowedIds=new Set(getClassOperationalCentres(selectedDashboardClassId).map(c=>c.id));const rr=rosterRows.filter(r=>r.class_id===selectedDashboardClassId&&allowedIds.has(r.centre_id));
   const sumArea=area=>rr.filter(r=>getNinthArea(r.discipline)===area).reduce((a,r)=>({m:a.m+Number(r.proposed_m||0),hm:a.hm+Number(r.proposed_h||0)+Number(r.proposed_m||0)}),{m:0,hm:0});
   const ciencias=sumArea('Ciências'),letras=sumArea('Letras');
   overview='<div class="grid"><div class="message"><strong>Inscritos — Ciências</strong><br>M: '+ciencias.m+' | H/M: '+ciencias.hm+'</div><div class="message"><strong>Inscritos — Letras</strong><br>M: '+letras.m+' | H/M: '+letras.hm+'</div></div>';
@@ -753,7 +754,7 @@ function report(){
   const others=allowedReportCentres.filter(c=>c.id!==(mainCentre&&mainCentre.id));
   const groups=[...(mainCentre?[mainCentre]:[]),...others].map(c=>({centre:c,rows:filtered.filter(x=>x.centre_id===c.id)}));
   const reportClass=classesList.find(c=>c.id===selectedDashboardClassId)||null;
-  const reportJuries=juries.filter(j=>reportClass&&j.class_id===reportClass.id);
+  const allowedReportIds=new Set(allowedReportCentres.map(c=>c.id));const reportJuries=juries.filter(j=>reportClass&&j.class_id===reportClass.id&&allowedReportIds.has(j.centre_id));
   const juryCount=c=>new Set([...reportJuries.filter(j=>j.centre_id===c.id).map(j=>j.class_id+'|'+Number(j.jury_number)),...filtered.filter(r=>r.centre_id===c.id&&r.jury_number!=null).map(r=>(r.class_id||r.grade)+'|'+Number(r.jury_number))]).size;
   // Balanced placement: distribute centre blocks across two columns by jury count.
   const sorted=[...groups].sort((a,b)=>juryCount(b.centre)-juryCount(a.centre));
