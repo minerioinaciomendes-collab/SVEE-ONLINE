@@ -59,7 +59,7 @@ table{border-collapse:collapse;width:100%;margin-top:10px;font-size:12px}th,td{b
 </style>
 </head>
 <body>
-<header><h1>SVEE Online</h1><p>Sistema de Estatística de Realização de Exames — Base central da escola</p></header>
+<header><h1>SVEE Online</h1><p>Sistema de Estatística de Realização de Exames — Base central da escola</p><div class="actions"><button id="enablePushBtn" type="button" class="alt hidden" onclick="enablePushNotifications()">Activar notificações no Chrome</button></div></header>
 <main>
 
 <section id="login" class="card">
@@ -450,7 +450,12 @@ async function saveEntry(){
    const keepGrade=v('grade'),keepSubject=v('subject'),keepDate=v('date'),keepCentre=v('centre');
    await refresh();
    renderDashboard();
-   // A confirmação de lançamento permanece apenas como mensagem operacional; notificações completas serão enviadas pelo navegador via Web Push.
+   // O servidor confirma a conclusão usando todos os júris da classe, sem depender do alcance RLS do subcentro.
+   try {
+     await sb.functions.invoke('svee-push-dispatch',{body:{class_id:keepGrade,exam_date:keepDate,discipline:keepSubject}});
+   } catch(pushError) {
+     console.warn('Não foi possível solicitar a notificação Web Push:',pushError);
+   }
    if(pinnedSelection){restorePinnedValues(pinnedSelection);}else{el('date').value=keepDate;el('centre').value=keepCentre;el('grade').value=keepGrade;filterSubjects();el('subject').value=keepSubject;populateJuries();}
    el('jury').value='';
    ['ah','am','ph','pm','correctionH','correctionM','correctionReason'].forEach(i=>el(i).value='');el('requestCorrection').checked=false;el('correctionFields').classList.add('hidden');
@@ -489,6 +494,8 @@ function getCompletedDisciplineLaunches(classId=selectedDashboardClassId){
  return completed.sort((x,y)=>y.date.localeCompare(x.date)||x.discipline.localeCompare(y.discipline));
 }
 function renderDashboard(){
+ const pushBtn=el('enablePushBtn');
+ if(pushBtn)pushBtn.classList.toggle('hidden',profile?.role!=='central');
  const sel=el('dashboardClassSelect');
  if(sel){const opts=classesList.filter(x=>isSixthClass(x.id)||isNinthClass(x.id)),current=selectedDashboardClassId;sel.innerHTML='<option value="">Seleccione a classe</option>'+opts.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');sel.value=opts.some(x=>x.id===current)?current:''}
  if(!selectedDashboardClassId){el('welcomeBox').classList.remove('hidden');el('dashboardClassFilter').classList.remove('hidden');el('dashboardClassContent').classList.add('hidden');el('mainNav').classList.add('hidden');return}
@@ -647,6 +654,51 @@ function report(){
     `<div class="report-nacala">${bottomRight?block(bottomRight):''}</div>`+
     `<div class="report-general">${summaryHtml}</div></div></div>`;
   printArea.innerHTML=out;
+}
+
+const SVEE_VAPID_PUBLIC_KEY='BBAp9-iAP5f4Yv_sI-pMf0FeT6DaanzROweg00Zv7XBpBIoVs5BkNtqCDVI1jnU9Gj_42-tCYiazpJt_myO7ldc';
+function base64UrlToUint8Array(value){
+ const padding='='.repeat((4-value.length%4)%4);
+ const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');
+ const raw=atob(base64);
+ return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+async function enablePushNotifications(){
+ const btn=el('enablePushBtn');
+ if(!session||profile?.role!=='central'){alert('Esta opção está disponível apenas para as contas centrais.');return}
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+  alert('Este navegador não suporta notificações Web Push. Actualize o Chrome e tente novamente.');
+  return;
+ }
+ try{
+  if(Notification.permission==='denied'){
+   alert('As notificações estão bloqueadas nas definições do Chrome. Autorize as notificações do site e tente novamente.');
+   return;
+  }
+  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(permission!=='granted'){alert('A autorização para notificações não foi concedida.');return}
+  if(btn){btn.disabled=true;btn.textContent='A activar…'}
+  const registration=await navigator.serviceWorker.register('./service-worker.js');
+  await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+   subscription=await registration.pushManager.subscribe({
+    userVisibleOnly:true,
+    applicationServerKey:base64UrlToUint8Array(SVEE_VAPID_PUBLIC_KEY)
+   });
+  }
+  const {data,error}=await sb.functions.invoke('svee-push-subscribe',{
+   body:{action:'subscribe',subscription:subscription.toJSON()}
+  });
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  alert('Notificações activadas neste navegador. Esta conta central receberá avisos quando uma disciplina estiver completa.');
+  if(btn){btn.textContent='Notificações activadas no Chrome';btn.disabled=false}
+ }catch(error){
+  console.error(error);
+  alert('Não foi possível activar as notificações: '+(error?.message||'erro desconhecido'));
+  if(btn){btn.textContent='Activar notificações no Chrome';btn.disabled=false}
+ }
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 el('requestCorrection').addEventListener('change',()=>{el('correctionFields').classList.toggle('hidden',!el('requestCorrection').checked);validateEntryForm()});['correctionH','correctionM','correctionReason'].forEach(id=>el(id).addEventListener('input',validateEntryForm));
