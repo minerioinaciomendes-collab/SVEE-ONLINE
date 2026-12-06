@@ -4,8 +4,6 @@ self.addEventListener("push", (event) => {
   const title = data.title || "SVEE Online";
   const options = {
     body: data.body || "Há uma actualização na plataforma de exames.",
-    icon: "./icon-192.png",
-    badge: "./icon-192.png",
     tag: data.tag || "svee-notification",
     renotify: true,
     data: { url: data.url || "https://minerioinaciomendes-collab.github.io/SVEE-ONLINE/" }
