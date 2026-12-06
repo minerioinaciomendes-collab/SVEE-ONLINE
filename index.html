@@ -149,6 +149,7 @@ async function restoreAuthSession(){if(!sb)return;try{const {data,error}=await s
 let sb=null,session=null,profile=null,centres=[],centreClassNames=[],juries=[],entries=[],classesList=[],subjectsList=[],rosterRows=[],selectedRosterId=null,partRosterRows=[],partEntryRows=[],ninthStatsRows=[],ninthPesdRows=[];let activeRosterCentreIds=[],rosterCentreAccessLoaded=false;
 let pinnedSelection=null;let selectedDashboardClassId='';let statisticsSelectionOpen=false;let userClassAccessIds=[];let userClassAccessLoaded=false;let classDataRequest=0,registryDataRequest=0,rosterDataRequest=0,selectedRosterRequest=0,threeDataRequest=0,partDataRequest=0,correctionDataRequest=0,ninthStatsRequest=0;const PIN_KEY='svee_central_launch_pin';
 const el=id=>document.getElementById(id),v=id=>el(id).value.trim(),n=id=>Math.max(0,Number(el(id).value||0));
+function getClassOperationalCentres(classId=selectedDashboardClassId){if(!classId)return [];const active=centres.filter(c=>c.active===true);if(profile?.role==='central')return active.filter(c=>String(c.code||'').toUpperCase().replace('_','-')==='CE-01'||(rosterCentreAccessLoaded&&activeRosterCentreIds.includes(c.id)));if(profile?.role==='subcentre'&&profile.centre_id&&userClassAccessLoaded&&userClassAccessIds.includes(classId))return active.filter(c=>c.id===profile.centre_id);return [];}
 function section(id){if(['dash','statsSelectionScreen','launch','records','admin','administration','report','classRegisterScreen'].includes(id)&&(!session||!profile)){id='login'}if((id==='admin'||id==='administration'||id==='report'||id==='classRegisterScreen')&&(!profile||profile.role!=='central')){el('loginMsg').textContent='Acesso restrito: esta funcionalidade está disponível apenas para o utilizador central.';return}document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));el(id).classList.remove('hidden');const nav=el('mainNav');if(nav){if(session&&profile&&selectedDashboardClassId){nav.classList.remove('hidden');if(id==='dash'){const host=el('dashboardClassContent');host.insertBefore(nav,el('dashboardClassTitle'))}else{el(id).prepend(nav)}}else{nav.classList.add('hidden')}}if(id==='administration'){document.querySelectorAll('#administration [id$=Module]').forEach(x=>x.classList.add('hidden'));loadCentreManagement();if(profile?.is_primary_admin===true)loadManagedUsers();loadRegistries().then(renderAdminClassList);}if(id==='admin'){loadRegistries().then(()=>{loadThreeThree();loadNinthGeneralStats();loadPartData()});loadCorrections();}if(id==='report'){Promise.all([loadThreeThree(),loadNinthGeneralStats()]).then(report)}if(id==='launch'){const cb=el('correctionBox');if(cb){const show=!!profile&&profile.role!=='central';cb.classList.toggle('hidden',!show);cb.style.display=show?'block':'none';}if(!session){el('launchMsg').textContent='Entre no sistema para carregar os centros e subcentros.'}else{updatePinControls();refresh()}}}
 let managedAssociations=[];
 function associationMessage(message,isError=false){const box=el('adminAssociationsMsg');if(box){box.textContent=message;box.style.color=isError?'#9b1c1c':'';box.classList.remove('hidden')}}
@@ -279,9 +280,9 @@ async function refresh(){
     el('centre').disabled=true;return
   }
   let previous=el('centre').value;const pinSnapshot=profile?.role==='central'&&pinnedSelection?{...pinnedSelection}:null;
-  el('centre').innerHTML='<option value="">Seleccione o centro/subcentro</option>'+centres.filter(x=>x.active!==false).map(x=>`<option value="${x.id}">${esc(getCentreLabel(x,classId))}</option>`).join('');
+  const operationalCentres=getClassOperationalCentres(classId);el('centre').innerHTML='<option value="">Seleccione o centro/subcentro</option>'+operationalCentres.map(x=>`<option value="${x.id}">${esc(getCentreLabel(x,classId))}</option>`).join('');
   el('centre').disabled=false;
-  if(profile&&profile.role==='subcentre'&&profile.centre_id&&centres.some(x=>x.id===profile.centre_id)){el('centre').value=profile.centre_id;el('centre').disabled=true;}else{if(previous&&centres.some(x=>x.id===previous))el('centre').value=previous;el('centre').disabled=false;}
+  if(profile&&profile.role==='subcentre'&&profile.centre_id&&operationalCentres.some(x=>x.id===profile.centre_id)){el('centre').value=profile.centre_id;el('centre').disabled=true;}else{if(previous&&operationalCentres.some(x=>x.id===previous))el('centre').value=previous;el('centre').disabled=false;}
   if(!classId){juries=[];entries=[];await loadRegistries();if(requestId!==classDataRequest)return;renderDashboard();el('launchMsg').textContent='Centros/subcentros carregados: '+centres.length+'. Seleccione a classe para carregar exclusivamente os respectivos júris e dados.';return}
   let j=await sb.from('juries').select('jury_number,centre_id,class_id').eq('class_id',classId).order('jury_number');
   if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;if(j.error){
@@ -290,6 +291,7 @@ async function refresh(){
   }
 if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;juries=j.data||[];populateJuries();
 await loadRegistries();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
+ const refreshedOperationalCentres=getClassOperationalCentres(classId);el('centre').innerHTML='<option value="">Seleccione o centro/subcentro</option>'+refreshedOperationalCentres.map(x=>`<option value="${x.id}">${esc(getCentreLabel(x,classId))}</option>`).join('');if(profile?.role==='subcentre'&&profile.centre_id&&refreshedOperationalCentres.some(x=>x.id===profile.centre_id)){el('centre').value=profile.centre_id;el('centre').disabled=true;}else if(previous&&refreshedOperationalCentres.some(x=>x.id===previous)){el('centre').value=previous;el('centre').disabled=false;}else{el('centre').value='';el('centre').disabled=false;}
 if(pinSnapshot){restorePinnedValues(pinSnapshot);}
 if(profile&&profile.role==='subcentre')await loadRosters();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
 populateJuries();
@@ -388,8 +390,8 @@ async function toggleManagedCentre(id,activate){
 function setupClassJuryManager(){
  if(!profile||profile.role!=='central'||!el('juryManagerCentre'))return;
  const sel=el('juryManagerCentre'),old=sel.value;
- sel.innerHTML='<option value="">Seleccione a unidade</option>'+centres.map(c=>'<option value="'+esc(c.id)+'">'+esc(getCentreLabel(c))+'</option>').join('');
- if(old&&centres.some(c=>c.id===old))sel.value=old;
+ const allowed=getClassOperationalCentres();sel.innerHTML='<option value="">Seleccione a unidade</option>'+allowed.map(c=>'<option value="'+esc(c.id)+'">'+esc(getCentreLabel(c,selectedDashboardClassId))+'</option>').join('');
+ if(old&&allowed.some(c=>c.id===old))sel.value=old;else sel.value='';
  loadJuryManagerCentre();
 }
 function loadJuryManagerCentre(){
@@ -412,6 +414,7 @@ async function renameManagedCentre(){
  setupClassJuryManager();refreshCentreLabels();renderClassJuries();
 }
 function refreshCentreLabels(){
+ setupClassJuryManager();setupRosterFilters();setupRosterControls();
  const ids=['centre','rosterCentre','rosterFilterCentre','juryManagerCentre'];
  ids.forEach(id=>{const sel=el(id);if(!sel)return;const chosen=sel.value;[...sel.options].forEach(o=>{const c=centres.find(x=>x.id===o.value);if(c)o.textContent=getCentreLabel(c)});if(chosen)sel.value=chosen});
  loadJuryManagerCentre();renderRosterTable();
@@ -571,7 +574,7 @@ async function loadRosters(){
     renderRosterTable();
   }
 }
-function setupRosterFilters(){if(!profile||profile.role!=='central')return;el('rosterFilterCentre').innerHTML='<option value="">Todos os centros</option>'+centres.map(c=>'<option value="'+esc(c.id)+'">'+esc(getCentreLabel(c))+'</option>').join('');renderRosterFilterOptions();}
+function setupRosterFilters(){if(!profile||profile.role!=='central')return;const old=el('rosterFilterCentre').value,allowed=getClassOperationalCentres();el('rosterFilterCentre').innerHTML='<option value="">Todos os centros/subcentros</option>'+allowed.map(c=>'<option value="'+esc(c.id)+'">'+esc(getCentreLabel(c,selectedDashboardClassId))+'</option>').join('');if(allowed.some(c=>c.id===old))el('rosterFilterCentre').value=old;renderRosterFilterOptions();}
 function renderRosterFilterOptions(){const classId=selectedDashboardClassId,centreId=el('rosterFilterCentre')?.value;const ds=[...new Set(rosterRows.filter(r=>(!classId||r.class_id===classId)&&(!centreId||r.centre_id===centreId)&&r.discipline).map(r=>r.discipline))].sort();if(el('rosterFilterDiscipline'))el('rosterFilterDiscipline').innerHTML='<option value="">Todas</option>'+ds.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join('');const lab=el('rosterFilterDiscipline')?.parentElement?.querySelector('label');if(lab)lab.textContent=isNinthClass(classId)?'Disciplina de referência':'Disciplina';const js=[...new Set(rosterRows.filter(r=>(!classId||r.class_id===classId)&&(!centreId||r.centre_id===centreId)).map(r=>String(r.jury_number)))].sort((a,b)=>+a-+b);if(el('rosterFilterJury'))el('rosterFilterJury').innerHTML='<option value="">Todos</option>'+js.map(n=>'<option value="'+n+'">Júri '+String(n).padStart(2,'0')+'</option>').join('');}
 function renderRosterTable(){if(!profile)return;if(profile.role==='subcentre'){const box=el('subcentreRosterBox');if(box)box.classList.add('hidden');return}if(profile.role!=='central'||!el('rosterTable'))return;renderRosterFilterOptions();const classId=selectedDashboardClassId,centreId=el('rosterFilterCentre')?.value,disc=el('rosterFilterDiscipline')?.value,jury=el('rosterFilterJury')?.value;const rows=rosterRows.filter(r=>(!classId||r.class_id===classId)&&(!centreId||r.centre_id===centreId)&&(!disc||r.discipline===disc)&&(!jury||String(r.jury_number)===jury));const ninth=isNinthClass(classId);el('rosterTable').innerHTML='<div style="overflow:auto"><table><tr><th>Classe</th><th>Centro/subcentro</th><th>Júri</th><th>'+(ninth?'Disciplina de referência':'Disciplina')+'</th><th>H</th><th>M</th><th>HM</th></tr>'+rows.map(r=>{const c=centres.find(x=>x.id===r.centre_id),cl=classesList.find(x=>x.id===r.class_id);return '<tr><td>'+esc(cl?.name||'')+'</td><td>'+esc(getCentreName(c,r.class_id))+'</td><td>'+String(r.jury_number).padStart(2,'0')+'</td><td>'+esc(r.discipline||(ninth?'—':'Todas'))+'</td><td>'+r.proposed_h+'</td><td>'+r.proposed_m+'</td><td>'+ (Number(r.proposed_h)+Number(r.proposed_m))+'</td></tr>'}).join('')+'</table></div>'}
 function toggleRosterView(){el('rosterFilterPanel')?.classList.toggle('hidden');}
@@ -745,9 +748,9 @@ function report(){
   const printArea=el('printArea');if(!profile||profile.role!=='central'){printArea.innerHTML='';return}if(!entries.length&&!partEntryRows.length&&(!isNinthClass(selectedDashboardClassId)||(!ninthStatsRows.length&&!ninthPesdRows.length&&!rosterRows.some(r=>r.class_id===selectedDashboardClassId)))){printArea.innerHTML='<p>Sem dados recebidos.</p>';return}
   const date=v('fd'),subject=v('fs'),grade=v('fg'),year=v('fy')||'2026';
   if(!selectedDashboardClassId){printArea.innerHTML='<p>Seleccione primeiro a classe no painel inicial.</p>';return}const filtered=entries.filter(x=>x.class_id===selectedDashboardClassId&&(!date||x.exam_date===date)&&(!year||String(x.exam_date||'').startsWith(year))&&(!subject||x.discipline===subject));
-  const mainCentre=centres.find(c=>/^CE[-_]/i.test(c.code||''))||centres.find(c=>profile&&c.id===profile.centre_id)||centres[0]||null;
+  const allowedReportCentres=getClassOperationalCentres(selectedDashboardClassId);const mainCentre=allowedReportCentres.find(c=>/^CE[-_]/i.test(c.code||''))||null;
   const centreName=mainCentre?getCentreLabel(mainCentre,selectedDashboardClassId):'Centro de Exames';
-  const others=centres.filter(c=>c.id!==(mainCentre&&mainCentre.id));
+  const others=allowedReportCentres.filter(c=>c.id!==(mainCentre&&mainCentre.id));
   const groups=[...(mainCentre?[mainCentre]:[]),...others].map(c=>({centre:c,rows:filtered.filter(x=>x.centre_id===c.id)}));
   const reportClass=classesList.find(c=>c.id===selectedDashboardClassId)||null;
   const reportJuries=juries.filter(j=>reportClass&&j.class_id===reportClass.id);
