@@ -131,7 +131,8 @@ table{border-collapse:collapse;width:100%;margin-top:10px;font-size:12px}th,td{b
 <div class="grid">
 <div><label for="auditClassFilter">Filtrar por classe</label><select id="auditClassFilter" onchange="renderAssociationAudit()"><option value="">Todas as classes</option></select></div>
 <div><label for="auditOperationFilter">Filtrar por operação</label><select id="auditOperationFilter" onchange="renderAssociationAudit()"><option value="">Todas as operações</option><option value="associado">Associação</option><option value="activado">Activação</option><option value="desactivado">Desactivação</option></select></div>
-<div><label for="auditSearch">Pesquisar responsável, administrador ou centro</label><input id="auditSearch" type="search" placeholder="Escreva para pesquisar…" oninput="renderAssociationAudit()"></div>
+<div><label for="auditUserFilter">Filtrar por responsável</label><select id="auditUserFilter" onchange="renderAssociationAudit()"><option value="">Todos os responsáveis</option></select></div>
+<div><label for="auditSearch">Pesquisar administrador ou centro</label><input id="auditSearch" type="search" placeholder="Escreva para pesquisar…" oninput="renderAssociationAudit()"></div>
 </div>
 <div class="actions"><button type="button" class="alt" onclick="loadAssociationAudit()">Actualizar auditoria</button></div>
 <div id="associationAuditMsg" class="message">A carregar histórico…</div>
@@ -194,13 +195,14 @@ async function loadAssociationAudit(){
  try{
   const data=await callUserManagement({action:'list_audit'});associationAuditRows=data.audit||[];
   const filter=el('auditClassFilter');if(filter){const old=filter.value;filter.innerHTML='<option value="">Todas as classes</option>'+classesList.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');filter.value=old}
+  const userFilter=el('auditUserFilter');if(userFilter){const oldUser=userFilter.value;const people=new Map();associationAuditRows.forEach(x=>{const key=x.user_id||("name:"+String(x.user_name||"Utilizador removido"));if(!people.has(key))people.set(key,x.user_name||"Utilizador removido")});const options=[...people.entries()].sort((a,b)=>a[1].localeCompare(b[1],"pt-MZ"));userFilter.innerHTML='<option value="">Todos os responsáveis</option>'+options.map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');userFilter.value=oldUser&&people.has(oldUser)?oldUser:''}
   renderAssociationAudit();associationAuditMessage(associationAuditRows.length+' registo(s) de auditoria carregado(s).');
  }catch(e){associationAuditMessage('Não foi possível carregar a auditoria: '+(e?.message||e),true);throw e}
 }
 function renderAssociationAudit(){
  const host=el('associationAuditTable');if(!host)return;
- const classId=el('auditClassFilter')?.value||'',operation=el('auditOperationFilter')?.value||'',term=(el('auditSearch')?.value||'').trim().toLocaleLowerCase();
- const rows=associationAuditRows.filter(x=>(!classId||x.class_id===classId)&&(!operation||x.operation===operation)&&(!term||[x.user_name,x.actor_name,x.centre_label,x.class_name].some(v=>(v||'').toLocaleLowerCase().includes(term))));
+ const classId=el('auditClassFilter')?.value||'',operation=el('auditOperationFilter')?.value||'',userId=el('auditUserFilter')?.value||'',term=(el('auditSearch')?.value||'').trim().toLocaleLowerCase();
+ const rows=associationAuditRows.filter(x=>(!classId||x.class_id===classId)&&(!operation||x.operation===operation)&&(!userId||(x.user_id||("name:"+String(x.user_name||"Utilizador removido")))===userId)&&(!term||[x.actor_name,x.centre_label,x.class_name].some(v=>(v||'').toLocaleLowerCase().includes(term))));
  if(!rows.length){host.innerHTML='<p class="small">Não existem registos que correspondam aos filtros. As alterações anteriores à activação da auditoria não estão disponíveis neste histórico.</p>';return}
  const labels={associado:'Associação criada',activado:'Associação activada',desactivado:'Associação desactivada'};
  const html=rows.map(x=>{const when=x.changed_at?new Date(x.changed_at).toLocaleString('pt-MZ',{dateStyle:'short',timeStyle:'short'}):'—';return '<tr><td>'+esc(when)+'</td><td class="left">'+esc(x.user_name||'—')+'</td><td>'+esc(x.class_name||'—')+'</td><td class="left">'+esc(x.centre_label||'—')+'</td><td>'+esc(labels[x.operation]||x.operation||'—')+'</td><td class="left">'+esc(x.actor_name||'—')+'</td></tr>'}).join('');
