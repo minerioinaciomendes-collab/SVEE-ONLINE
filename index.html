@@ -460,7 +460,7 @@ function updateRosterDiscipline(){const cid=selectedDashboardClassId,box=el('ros
 function setupRosterControls(){
  if(!profile||profile.role!=='central')return;
  el('rosterClass').value=selectedDashboardClassId||'';
- const availableCentres=rosterCentreAccessLoaded?centres.filter(c=>activeRosterCentreIds.includes(c.id)):[];
+ const availableCentres=rosterCentreAccessLoaded?centres.filter(c=>c.active===true&&(activeRosterCentreIds.includes(c.id)||c.code==='CE-01')):[];
  el('rosterCentre').innerHTML='<option value="">Seleccione o centro/subcentro</option>'+availableCentres.map(c=>`<option value="${esc(c.id)}">${esc(getCentreLabel(c))}</option>`).join('');
  if(!availableCentres.some(c=>c.id===el('rosterCentre').value))el('rosterCentre').value='';
  if(!rosterCentreAccessLoaded&&el('rosterMsg'))el('rosterMsg').textContent='A confirmar as unidades activas nesta classe…';
