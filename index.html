@@ -153,7 +153,7 @@ populateJuries();
   entries=r.data||[];
   if(profile&&profile.role==='central')await loadPartData();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
   renderDashboard();renderRecords();if(profile&&profile.role==='central')await loadQuarantine();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
-  let subjects=[...new Set(entries.filter(x=>x.class_id===selectedDashboardClassId).map(x=>x.discipline).filter(Boolean))].sort();
+  let subjects=[...new Set([...subjectsList.filter(x=>x.class_id===selectedDashboardClassId&&x.active).map(x=>x.name),...entries.filter(x=>x.class_id===selectedDashboardClassId).map(x=>x.discipline)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
   el('fs').innerHTML='<option value="">Todas as disciplinas desta classe</option>'+subjects.map(x=>`<option>${esc(x)}</option>`).join('');el('fg').value=classesList.find(c=>c.id===selectedDashboardClassId)?.name||'';
   report();
   el('launchMsg').textContent='Centros/subcentros carregados: '+centres.length+'. Júris por classe carregados: '+juries.length+'. Seleccione o centro e a classe para visualizar os júris atribuídos.';if(profile&&profile.role==='central')loadCorrections()
@@ -520,13 +520,68 @@ function report(){
   const emblemUrl='https://upload.wikimedia.org/wikipedia/commons/1/14/Emblem_of_Mozambique.svg';
   let out=`<div class="print-top"><div class="report-head"><div class="report-emblem"><img src="${emblemUrl}" alt="Emblema da República de Moçambique"></div><div class="institution">REPÚBLICA DE MOÇAMBIQUE</div><div>MINISTÉRIO DA EDUCAÇÃO E CULTURA</div><div>GOVERNO DO DISTRITO DE NACALA</div><div>SERVIÇO DISTRITAL DE EDUCAÇÃO, JUVENTUDE E TECNOLOGIA</div><div class="institution">${esc(centreName)}</div><h2>MAPA ESTATÍSTICO DE EXAMES</h2><div class="meta">Classe: ${esc(grade||'Todas')} &nbsp; | &nbsp; Ano lectivo: ${esc(year)}<br>Disciplina: ${esc(subject||'Todas')} &nbsp; | &nbsp; Data: ${esc(date||'Todas')}</div></div><aside class="director-visto"><strong>VISTO DO DIRECTOR</strong><div class="line">Rajaque Braga Vasco — ITPN1</div><div>Data: ____ / ____ / ______</div></aside></div>`;
   const isNinthReport=isNinthClass(selectedDashboardClassId),reportArea=subject?getNinthArea(subject):null;
+  const reportDisciplines=isNinthReport?[...new Set([...subjectsList.filter(x=>x.class_id===selectedDashboardClassId&&x.active).map(x=>x.name),...filtered.map(x=>x.discipline)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')):[];
+  const disciplineTotalsForCentre=(centreId,discipline)=>{
+    const area=getNinthArea(discipline),reference=getNinthReference(area);
+    const roster=rosterRows.filter(r=>r.class_id===selectedDashboardClassId&&r.centre_id===centreId&&area&&r.discipline===reference);
+    const ph=roster.reduce((a,r)=>a+Number(r.proposed_h||0),0),pm=roster.reduce((a,r)=>a+Number(r.proposed_m||0),0);
+    const launched=filtered.filter(r=>r.centre_id===centreId&&r.discipline===discipline);
+    const ah=launched.reduce((a,r)=>a+Number(r.present_h||0),0),am=launched.reduce((a,r)=>a+Number(r.present_m||0),0);
+    return {ph,pm,ah,am,fh:Math.max(0,ph-ah),fm:Math.max(0,pm-am),hasEntries:launched.length>0};
+  };
   const reportJuryTotals=groups.flatMap(g=>juryRows(g).map(j=>isNinthReport?ninthTotalsForJury(j.rows,g.centre.id,j.num,reportArea):totalsOfficial(j.rows)));
   const sumOfficial=reportJuryTotals.reduce((a,t)=>{Object.keys(a).forEach(k=>a[k]+=t[k]);return a},{ph:0,pm:0,ah:0,am:0,fh:0,fm:0});
-  const ft=isNinthClass(selectedDashboardClassId)?sumOfficial:totalsOfficial(filtered),proposed=ft.ph+ft.pm,present=ft.ah+ft.am,absent=ft.fh+ft.fm,totalJuries=new Set(filtered.map(x=>x.centre_id+'|'+(x.jury_number??x.jury))).size;
-  const block=g=>{const jr=juryRows(g),sub=jr.reduce((a,j)=>{const t=isNinthReport?ninthTotalsForJury(j.rows,g.centre.id,j.num,reportArea):totalsOfficial(j.rows);Object.keys(a).forEach(k=>a[k]+=t[k]);return a},{ph:0,pm:0,ah:0,am:0,fh:0,fm:0});let html=`<div class="centre-block"><h3>${esc(getCentreLabel(g.centre,selectedDashboardClassId)||'CENTRO')}</h3><table class="centre-table"><thead><tr><th rowspan="2">N.º Júris</th><th colspan="3">Propostos</th><th colspan="3">Presentes</th><th colspan="3">Faltosos</th></tr><tr><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th></tr></thead><tbody>`;if(!jr.length)html+='<tr><td colspan="10">Sem registos</td></tr>';jr.forEach(j=>{const t=isNinthReport?ninthTotalsForJury(j.rows,g.centre.id,j.num,reportArea):totalsOfficial(j.rows);html+=`<tr><td>${grade?String(j.num).padStart(2,'0'):(esc(classesList.find(c=>c.id===j.class_id)?.name||String(j.class_id))+' — '+String(j.num).padStart(2,'0'))}</td><td>${t.ph}</td><td>${t.pm}</td><td>${t.ph+t.pm}</td><td>${t.ah}</td><td>${t.am}</td><td>${t.ah+t.am}</td><td>${t.fh}</td><td>${t.fm}</td><td>${t.fh+t.fm}</td></tr>`});html+=`<tr class="subtotal"><td>ST</td><td>${sub.ph}</td><td>${sub.pm}</td><td>${sub.ph+sub.pm}</td><td>${sub.ah}</td><td>${sub.am}</td><td>${sub.ah+sub.am}</td><td>${sub.fh}</td><td>${sub.fm}</td><td>${sub.fh+sub.fm}</td></tr></tbody></table></div>`;return html};
+  const ft=isNinthReport&&!subject?{ph:0,pm:0,ah:0,am:0,fh:0,fm:0}:(isNinthReport?sumOfficial:totalsOfficial(filtered)),proposed=ft.ph+ft.pm,present=ft.ah+ft.am,absent=ft.fh+ft.fm,totalJuries=new Set(filtered.map(x=>x.centre_id+'|'+(x.jury_number??x.jury))).size;
+  const block=g=>{
+    if(isNinthReport&&!subject){
+      const rowsHtml=reportDisciplines.map(d=>{
+        const t=disciplineTotalsForCentre(g.centre.id,d);
+        const attendance=t.hasEntries
+          ? '<td>'+t.ah+'</td><td>'+t.am+'</td><td>'+(t.ah+t.am)+'</td><td>'+t.fh+'</td><td>'+t.fm+'</td><td>'+(t.fh+t.fm)+'</td>'
+          : '<td colspan="3">—</td><td colspan="3">—</td>';
+        return '<tr><td class="left">'+esc(d)+'</td><td>'+t.ph+'</td><td>'+t.pm+'</td><td>'+(t.ph+t.pm)+'</td>'+attendance+'</tr>';
+      }).join('');
+      let html='<div class="centre-block"><h3>'+esc(getCentreLabel(g.centre,selectedDashboardClassId)||'CENTRO')+'</h3><table class="centre-table"><thead><tr><th rowspan="2">Disciplina</th><th colspan="3">Propostos</th><th colspan="3">Presentes</th><th colspan="3">Faltosos</th></tr><tr><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th></tr></thead><tbody>';
+      html+=rowsHtml||'<tr><td colspan="10">Não há disciplinas activas registadas.</td></tr>';
+      html+='</tbody></table><div class="report-foot">Os valores de propostos são por área e repetem-se nas disciplinas da mesma área; não devem ser somados entre linhas.</div></div>';
+      return html;
+    }
+    const jr=juryRows(g),sub=jr.reduce((a,j)=>{
+      const t=isNinthReport?ninthTotalsForJury(j.rows,g.centre.id,j.num,reportArea):totalsOfficial(j.rows);
+      Object.keys(a).forEach(k=>a[k]+=t[k]);
+      return a;
+    },{ph:0,pm:0,ah:0,am:0,fh:0,fm:0});
+    let html='<div class="centre-block"><h3>'+esc(getCentreLabel(g.centre,selectedDashboardClassId)||'CENTRO')+'</h3><table class="centre-table"><thead><tr><th rowspan="2">N.º Júris</th><th colspan="3">Propostos</th><th colspan="3">Presentes</th><th colspan="3">Faltosos</th></tr><tr><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th><th>H</th><th>M</th><th>HM</th></tr></thead><tbody>';
+    if(!jr.length)html+='<tr><td colspan="10">Sem registos</td></tr>';
+    jr.forEach(j=>{
+      const t=isNinthReport?ninthTotalsForJury(j.rows,g.centre.id,j.num,reportArea):totalsOfficial(j.rows);
+      html+='<tr><td>'+(grade?String(j.num).padStart(2,'0'):(esc(classesList.find(c=>c.id===j.class_id)?.name||String(j.class_id))+' — '+String(j.num).padStart(2,'0')))+
+        '</td><td>'+t.ph+'</td><td>'+t.pm+'</td><td>'+(t.ph+t.pm)+'</td><td>'+t.ah+'</td><td>'+t.am+'</td><td>'+(t.ah+t.am)+'</td><td>'+t.fh+'</td><td>'+t.fm+'</td><td>'+(t.fh+t.fm)+'</td></tr>';
+    });
+    html+='<tr class="subtotal"><td>ST</td><td>'+sub.ph+'</td><td>'+sub.pm+'</td><td>'+(sub.ph+sub.pm)+'</td><td>'+sub.ah+'</td><td>'+sub.am+'</td><td>'+(sub.ah+sub.am)+'</td><td>'+sub.fh+'</td><td>'+sub.fm+'</td><td>'+(sub.fh+sub.fm)+'</td></tr></tbody></table></div>';
+    return html;
+  };
   const isSixth=isSixthClass(selectedDashboardClassId);let summaryHtml='';
   if(isSixth){
    const threeForClass=threeRows.filter(r=>r.class_id===selectedDashboardClassId);const threeSede=threeForClass.find(r=>r.section==='SEDE'),threePart=isSixth?threeForClass.find(r=>r.section==='PART.'):null;const threeMTotal=(threeSede?.value_m||0)+(threePart?.value_m||0),threeHMTotal=(threeSede?.value_hm||0)+(threePart?.value_hm||0);const partFiltered=partEntryRows.filter(x=>x.class_id===selectedDashboardClassId&&(!date||x.exam_date===date)&&(!year||String(x.exam_date||'').startsWith(year))&&(!subject||subjectsList.find(z=>z.id===x.subject_id)?.name===subject));const pt=partFiltered.reduce((a,x)=>{const r=partRosterRows.find(z=>z.class_id===x.class_id),ph=Number(r?.proposed_h||0),pm=Number(r?.proposed_m||0),ah=Number(x.present_h||0),am=Number(x.present_m||0);a.ph+=ph;a.pm+=pm;a.ah+=ah;a.am+=am;a.fh+=Math.max(0,ph-ah);a.fm+=Math.max(0,pm-am);return a},{ph:0,pm:0,ah:0,am:0,fh:0,fm:0});const showThreeThree=true;const sumRow=(label,threeM,threeHM,vals)=>'<tr><td>'+label+'</td><td>'+threeM+'</td><td>'+threeHM+'</td><td>'+vals.pm+'</td><td>'+(vals.pm+vals.ph)+'</td><td>'+vals.am+'</td><td>'+(vals.am+vals.ah)+'</td><td>'+vals.fm+'</td><td>'+(vals.fm+vals.fh)+'</td></tr>';const sedeVals={pm:ft.pm-pt.pm,ph:ft.ph-pt.ph,am:ft.am-pt.am,ah:ft.ah-pt.ah,fm:ft.fm-pt.fm,fh:ft.fh-pt.fh};const threeHeader='<th colspan="2">3/3</th>';const threeSubHeader='<th>M</th><th>H/M</th>';const summaryRows=isSixth?(sumRow('SEDE',threeSede?.value_m||0,threeSede?.value_hm||0,sedeVals)+sumRow('PART.',threePart?.value_m||0,threePart?.value_hm||0,pt)+sumRow('TOTAL',threeMTotal,threeHMTotal,ft)):sumRow('TOTAL',threeSede?.value_m||0,threeSede?.value_hm||0,ft);summaryHtml='<h3 style="text-align:center;margin:8px 0 3px">RESUMO GERAL DO CENTRO DE EXAMES</h3><table class="summary-table"><thead><tr><th rowspan="2">ESCOLA</th>'+threeHeader+'<th colspan="2">Propostos</th><th colspan="2">Presentes</th><th colspan="2">Faltosos</th></tr><tr>'+threeSubHeader+'<th>M</th><th>H/M</th><th>M</th><th>H/M</th><th>M</th><th>H/M</th></tr></thead><tbody>'+summaryRows+'</tbody></table><div class="report-foot">Resumo consolidado dos registos disponíveis no SVEE Online.</div>';  
+  }else if(isNinthReport&&!subject){
+   const classStats=ninthStatsRows.filter(x=>x.class_id===selectedDashboardClassId);
+   const areas=['Ciências','Letras'];
+   const getStat=(modality,indicator,section=null)=>classStats.filter(x=>x.modality===modality&&x.indicator===indicator&&(section?x.section===section:x.section==null)).reduce((a,x)=>({m:a.m+Number(x.value_m||0),hm:a.hm+Number(x.value_hm||0)}),{m:0,hm:0});
+   const getSectionStat=(modality,indicator)=>areas.reduce((a,area)=>{const x=getStat(modality,indicator,area);a.m+=x.m;a.hm+=x.hm;return a},{m:0,hm:0});
+   const rosterForSummary=rosterRows.filter(r=>r.class_id===selectedDashboardClassId);
+   const totalEnrolled={m:rosterForSummary.reduce((a,r)=>a+Number(r.proposed_m||0),0),hm:rosterForSummary.reduce((a,r)=>a+Number(r.proposed_h||0)+Number(r.proposed_m||0),0)};
+   const pesdEnrolled=getSectionStat('PESD','Inscritos');
+   const dayEnrolled={m:totalEnrolled.m-pesdEnrolled.m,hm:totalEnrolled.hm-pesdEnrolled.hm};
+   const modalities=['C. Diurno','PESD'];
+   const rows=modalities.map(mod=>({mod,triple:getStat(mod,'3/3'),drop:getStat(mod,'Desistentes'),excluded:getSectionStat(mod,'Excluídos'),enrolled:mod==='PESD'?pesdEnrolled:dayEnrolled}));
+   const total=key=>rows.reduce((a,r)=>({m:a.m+r[key].m,hm:a.hm+r[key].hm}),{m:0,hm:0});
+   const pair=x=>'<td>'+x.m+'</td><td>'+x.hm+'</td>';
+   const uniqueJuries=new Set(reportJuries.map(j=>j.centre_id+'|'+j.class_id+'|'+Number(j.jury_number))).size;
+   const rowHtml=(r,i)=>'<tr><td>'+r.mod+'</td>'+pair(r.triple)+pair(r.drop)+pair(r.excluded)+pair(r.enrolled)+(i===0?'<td rowspan="3">'+uniqueJuries+'</td>':'')+'</tr>';
+   const totals={triple:total('triple'),drop:total('drop'),excluded:total('excluded'),enrolled:total('enrolled')};
+   const totalHtml='<tr class="total"><td>TOTAL</td>'+pair(totals.triple)+pair(totals.drop)+pair(totals.excluded)+pair(totals.enrolled)+'</tr>';
+   summaryHtml='<h3 style="text-align:center;margin:8px 0 3px">INDICADORES GERAIS — 9.ª CLASSE</h3><table class="summary-table"><thead><tr><th rowspan="2">MODALIDADE</th><th colspan="2">3/3</th><th colspan="2">Desistentes</th><th colspan="2">Excluídos</th><th colspan="2">Inscritos</th><th rowspan="2">N.º de júris</th></tr><tr><th>M</th><th>H/M</th><th>M</th><th>H/M</th><th>M</th><th>H/M</th><th>M</th><th>H/M</th></tr></thead><tbody>'+rows.map(rowHtml).join('')+totalHtml+'</tbody></table><div class="report-foot">Os indicadores gerais são apresentados separadamente dos lançamentos por disciplina. Os resultados de presentes e faltosos encontram-se discriminados em cada disciplina nos quadros dos centros/subcentros.</div>';
   }else{
    const classStats=ninthStatsRows.filter(x=>x.class_id===selectedDashboardClassId);
    const areas=subject?[getNinthArea(subject)].filter(Boolean):['Ciências','Letras'];
