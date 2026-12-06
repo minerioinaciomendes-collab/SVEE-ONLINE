@@ -498,7 +498,7 @@ function renderDashboard(){
  let overview='';
  if(isNinth){
   const rr=rosterRows.filter(r=>r.class_id===selectedDashboardClassId);
-  const sumArea=area=>rr.filter(r=>getNinthArea(r.discipline)===area).reduce((a,r)=>({m:a+Number(r.proposed_m||0),hm:a+Number(r.proposed_h||0)+Number(r.proposed_m||0)}),{m:0,hm:0});
+  const sumArea=area=>rr.filter(r=>getNinthArea(r.discipline)===area).reduce((a,r)=>({m:a.m+Number(r.proposed_m||0),hm:a.hm+Number(r.proposed_h||0)+Number(r.proposed_m||0)}),{m:0,hm:0});
   const ciencias=sumArea('Ciências'),letras=sumArea('Letras');
   overview='<div class="grid"><div class="message"><strong>Inscritos — Ciências</strong><br>M: '+ciencias.m+' | H/M: '+ciencias.hm+'</div><div class="message"><strong>Inscritos — Letras</strong><br>M: '+letras.m+' | H/M: '+letras.hm+'</div></div><div class="message"><strong>Total geral — 9.ª classe:</strong> M: '+(ciencias.m+letras.m)+' | H/M: '+(ciencias.hm+letras.hm)+' <span class="small">(propostos contabilizados uma única vez por secção)</span></div>';
  }
