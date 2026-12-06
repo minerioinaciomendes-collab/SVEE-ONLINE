@@ -851,9 +851,13 @@ function report(){
   const basic=findCode('CE-01')||findName(['escola básica 25 de setembro','escola basica 25 de setembro']);
   const feminine=findCode('SC-02')||findName(['comunitária politécnica feminina','comunitaria politecnica feminina']);
   const nacala=findCode('SC-03')||findName(['politécnica de nacala','politecnica de nacala']);
-  const used=new Set([sc1,basic,feminine,nacala].filter(Boolean));
+  const sc04=findCode('SC-04')||findName(['liceu oficina do saber ontupaia']);
+  const used=new Set([sc1,basic,feminine,nacala,sc04].filter(Boolean));
   const fallback=groups.filter(g=>!used.has(g));
-  const topLeft=sc1||fallback.shift(),topRight=basic||fallback.shift(),bottomLeft=feminine||fallback.shift(),bottomRight=nacala||fallback.shift();
+  const topLeft=(isNinthReport?feminine:sc1)||fallback.shift();
+  const topRight=basic||fallback.shift();
+  const bottomLeft=(isNinthReport?nacala:feminine)||fallback.shift();
+  const bottomRight=(isNinthReport?sc04:nacala)||fallback.shift();
   out+='<div class="report-centres"><div class="report-left-column">'+
     `<div class="report-sc1">${topLeft?block(topLeft):''}</div>`+
     `<div class="report-feminina">${bottomLeft?block(bottomLeft):''}</div>`+
