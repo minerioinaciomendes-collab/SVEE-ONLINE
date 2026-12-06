@@ -338,7 +338,7 @@ populateJuries();
   if(profile&&profile.role==='central')await loadPartData();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
   renderDashboard();renderRecords();if(profile&&profile.role==='central')await loadQuarantine();if(requestId!==classDataRequest||classId!==selectedDashboardClassId)return;
   let subjects=[...new Set([...subjectsList.filter(x=>x.class_id===selectedDashboardClassId&&x.active).map(x=>x.name),...entries.filter(x=>x.class_id===selectedDashboardClassId).map(x=>x.discipline)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
-  el('fs').innerHTML='<option value="">Todas as disciplinas desta classe</option>'+subjects.map(x=>`<option>${esc(x)}</option>`).join('');el('fg').value=classesList.find(c=>c.id===selectedDashboardClassId)?.name||'';
+  el('fs').innerHTML='<option value="">Todas as disciplinas desta classe</option>'+subjects.map(x=>`<option>${esc(x)}</option>`).join('');el('fg').value=classesList.find(c=>c.id===selectedDashboardClassId)?.name||'';setupClassExportFilters();
   report();
   el('launchMsg').textContent='Centros/subcentros carregados: '+centres.length+'. Júris por classe carregados: '+juries.length+'. Seleccione o centro e a classe para visualizar os júris atribuídos.';if(profile&&profile.role==='central')loadCorrections()
 }
@@ -797,12 +797,16 @@ function setupClassExportFilters(){
   yearSelect.value=years.includes(previousYear)?previousYear:(years.includes('2026')?'2026':'');
  }
 }
-function exportClassExcel(){
+async function exportClassExcel(){
  const msg=el('classExportMsg');
  if(profile?.role!=='central'||!session){if(msg)msg.textContent='A exportação está disponível apenas para o Administrador Central.';return}
  if(!selectedDashboardClassId){if(msg)msg.textContent='Seleccione primeiro a classe.';return}
  if(typeof XLSX==='undefined'){if(msg)msg.textContent='A biblioteca Excel não foi carregada. Verifique a ligação à Internet e tente novamente.';return}
  const classId=selectedDashboardClassId,cls=classesList.find(c=>c.id===classId),className=cls?.name||'Classe';
+ if(msg)msg.textContent='A preparar os dados da classe…';
+ await Promise.all([loadThreeThree(),loadNinthGeneralStats(),isSixthClass(classId)?loadPartData():Promise.resolve()]);
+ if(classId!==selectedDashboardClassId){if(msg)msg.textContent='A classe foi alterada. Seleccione novamente a classe pretendida.';return;}
+ setupClassExportFilters();
  const year=el('exportYearSelect')?.value||'',centreId=el('exportCentreSelect')?.value||'';
  const allowed=getClassOperationalCentres(classId),allowedIds=new Set(allowed.map(c=>c.id));
  const centreName=id=>getCentreLabel(centres.find(c=>c.id===id),classId)||id||'';
