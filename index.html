@@ -112,6 +112,11 @@ table{border-collapse:collapse;width:100%;margin-top:10px;font-size:12px}th,td{b
 <div id="adminAssociationsModule" class="card hidden">
 <h3>Associações de responsáveis aos centros por classe</h3>
 <p class="small">Seleccione uma classe, um responsável e o centro/subcentro correspondente. Cada responsável pode ter apenas uma unidade activa em cada classe; as associações de outras classes não serão alteradas.</p>
+<div class="card" style="background:#f4f8fc;border:1px solid #9eb6ca">
+<h4>Gestão dos centros/subcentros por classe</h4>
+<p class="small">Active ou desactive uma unidade para toda a classe seleccionada. A operação aplica-se aos responsáveis associados àquela unidade e classe; não altera outras classes nem elimina registos estatísticos.</p>
+<div id="centreClassAccessTable"></div>
+</div>
 <div class="grid">
 <div><label for="associationClass">Classe</label><select id="associationClass" onchange="renderAssociationTable()"><option value="">A carregar classes…</option></select></div>
 <div><label for="associationUser">Responsável</label><select id="associationUser"><option value="">Seleccione o responsável</option></select></div>
@@ -169,11 +174,44 @@ async function loadAssociationManagement(){
 }
 function renderAssociationTable(){
  const host=el('adminAssociationsTable');if(!host)return;const classId=el('associationClass')?.value;
+ renderCentreClassMatrix();
  if(!classId){host.innerHTML='<p class="small">Seleccione uma classe para consultar as associações.</p>';return}
  const list=managedAssociations.filter(a=>a.class_id===classId).sort((a,b)=>a.user_name.localeCompare(b.user_name));
  if(!list.length){host.innerHTML='<p class="small">Ainda não existem associações registadas nesta classe.</p>';return}
  const rows=list.map(a=>{const centre=centres.find(c=>c.id===a.centre_id);return '<tr><td class="left">'+esc(a.user_name)+'</td><td class="left">'+esc(a.user_email||'—')+'</td><td class="left">'+esc(centre?getCentreLabel(centre,''):'Unidade não encontrada')+'</td><td>'+(a.active?'Activa':'Inactiva')+'</td><td><button type="button" class="alt" onclick="editManagedAssociation(\''+a.user_id+'\',\''+a.class_id+'\',\''+a.centre_id+'\')">Editar</button>'+(a.active?' <button type="button" class="red" onclick="deactivateManagedAssociation(\''+a.user_id+'\',\''+a.class_id+'\')">Desactivar</button>':'')+'</td></tr>'}).join('');
  host.innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>Responsável</th><th>E-mail</th><th>Centro/subcentro</th><th>Estado</th><th>Acções</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function renderCentreClassMatrix(){
+ const host=el('centreClassAccessTable');if(!host)return;
+ const classId=el('associationClass')?.value;
+ if(!classId){host.innerHTML='<p class="small">Seleccione uma classe acima para gerir os centros/subcentros.</p>';return}
+ const rows=centres.map(c=>{
+  const links=managedAssociations.filter(a=>a.class_id===classId&&a.centre_id===c.id);
+  if(!links.length)return null;
+  const active=links.filter(a=>a.active).length,inactive=links.length-active;
+  return {centre:c,active,inactive,total:links.length};
+ }).filter(Boolean).sort((a,b)=>(a.centre.code||'').localeCompare(b.centre.code||''));
+ if(!rows.length){host.innerHTML='<p class="small">Não existem responsáveis associados a centros/subcentros nesta classe. Associe primeiro um responsável.</p>';return}
+ const html=rows.map(r=>{
+  const status=r.active===r.total?'Activo':r.active===0?'Inactivo':'Parcial';
+  const actions=(r.active?' <button type="button" class="red" onclick="setCentreClassAccess(\''+r.centre.id+'\',\''+classId+'\',false)">Desactivar nesta classe</button>':'')+
+   (r.inactive?' <button type="button" class="alt" onclick="setCentreClassAccess(\''+r.centre.id+'\',\''+classId+'\',true)">Activar nesta classe</button>':'');
+  return '<tr><td>'+esc(r.centre.code||'')+'</td><td class="left">'+esc(r.centre.name||'')+'</td><td>'+status+'</td><td>'+r.active+' activo(s) / '+r.inactive+' inactivo(s)</td><td>'+actions+'</td></tr>';
+ }).join('');
+ host.innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Centro/subcentro</th><th>Estado na classe</th><th>Responsáveis associados</th><th>Acções</th></tr></thead><tbody>'+html+'</tbody></table></div>';
+}
+async function setCentreClassAccess(centreId,classId,active){
+ const centre=centres.find(c=>c.id===centreId),cl=classesList.find(c=>c.id===classId);
+ if(!centre||!cl)return;
+ if(!active&&!confirm('Confirma desactivar '+centre.code+' — '+centre.name+' na '+cl.name+'? Todos os responsáveis desta unidade deixarão de aceder a esta classe. Os dados estatísticos já lançados serão preservados.'))return;
+ associationMessage(active?'A activar a unidade nesta classe…':'A desactivar a unidade nesta classe…');
+ try{
+  const result=await callUserManagement({action:'set_centre_class_access',centre_id:centreId,class_id:classId,active});
+  await loadAssociationManagement();
+  if(el('associationClass'))el('associationClass').value=classId;
+  renderAssociationTable();
+  associationMessage(result.message||'Estado do centro/subcentro actualizado.');
+ }catch(e){associationMessage('Não foi possível actualizar a unidade nesta classe: '+(e?.message||e),true)}
 }
 function editManagedAssociation(userId,classId,centreId){if(el('associationClass'))el('associationClass').value=classId;if(el('associationUser'))el('associationUser').value=userId;if(el('associationCentre'))el('associationCentre').value=centreId;renderAssociationTable();associationMessage('Associação seleccionada. Altere o centro/subcentro e clique em Guardar associação.')}
 async function saveManagedAssociation(userIdArg=null,classIdArg=null,centreIdArg=undefined,activeArg=true){
