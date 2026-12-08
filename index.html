@@ -612,7 +612,34 @@ async function loadRosters(){
 }
 function setupRosterFilters(){if(!profile||profile.role!=='central')return;const old=el('rosterFilterCentre').value,allowed=getClassOperationalCentres();el('rosterFilterCentre').innerHTML='<option value="">Todos os centros/subcentros</option>'+allowed.map(c=>'<option value="'+esc(c.id)+'">'+esc(getCentreLabel(c,selectedDashboardClassId))+'</option>').join('');if(allowed.some(c=>c.id===old))el('rosterFilterCentre').value=old;renderRosterFilterOptions();}
 function renderRosterFilterOptions(){const classId=selectedDashboardClassId,centreId=el('rosterFilterCentre')?.value;const ds=[...new Set(rosterRows.filter(r=>(!classId||r.class_id===classId)&&(!centreId||r.centre_id===centreId)&&r.discipline).map(r=>r.discipline))].sort();if(el('rosterFilterDiscipline'))el('rosterFilterDiscipline').innerHTML='<option value="">Todas</option>'+ds.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join('');const lab=el('rosterFilterDiscipline')?.parentElement?.querySelector('label');if(lab)lab.textContent=isNinthClass(classId)?'Disciplina de referência':'Disciplina';const js=[...new Set(rosterRows.filter(r=>(!classId||r.class_id===classId)&&(!centreId||r.centre_id===centreId)).map(r=>String(r.jury_number)))].sort((a,b)=>+a-+b);if(el('rosterFilterJury'))el('rosterFilterJury').innerHTML='<option value="">Todos</option>'+js.map(n=>'<option value="'+n+'">Júri '+String(n).padStart(2,'0')+'</option>').join('');}
-function renderRosterTable(){if(!profile)return;if(profile.role==='subcentre'){const box=el('subcentreRosterBox');if(box)box.classList.add('hidden');return}if(profile.role!=='central'||!el('rosterTable'))return;renderRosterFilterOptions();const classId=selectedDashboardClassId,centreId=el('rosterFilterCentre')?.value,disc=el('rosterFilterDiscipline')?.value,jury=el('rosterFilterJury')?.value;const rows=rosterRows.filter(r=>(!classId||r.class_id===classId)&&(!centreId||r.centre_id===centreId)&&(!disc||r.discipline===disc)&&(!jury||String(r.jury_number)===jury));const ninth=isNinthClass(classId);el('rosterTable').innerHTML='<div style="overflow:auto"><table><tr><th>Classe</th><th>Centro/subcentro</th><th>Júri</th><th>'+(ninth?'Disciplina de referência':'Disciplina')+'</th><th>H</th><th>M</th><th>HM</th></tr>'+rows.map(r=>{const c=centres.find(x=>x.id===r.centre_id),cl=classesList.find(x=>x.id===r.class_id);return '<tr><td>'+esc(cl?.name||'')+'</td><td>'+esc(getCentreName(c,r.class_id))+'</td><td>'+String(r.jury_number).padStart(2,'0')+'</td><td>'+esc(r.discipline||(ninth?'—':'Todas'))+'</td><td>'+r.proposed_h+'</td><td>'+r.proposed_m+'</td><td>'+ (Number(r.proposed_h)+Number(r.proposed_m))+'</td></tr>'}).join('')+'</table></div>'}
+function renderRosterTable(){
+ if(!profile)return;
+ const classId=selectedDashboardClassId;
+ if(profile.role==='subcentre'){
+  const box=el('subcentreRosterBox'),target=el('subcentreRosterTable');
+  if(!box||!target)return;
+  const allowedCentreIds=new Set(getClassOperationalCentres(classId).map(c=>c.id));
+  const rows=rosterRows.filter(r=>r.class_id===classId&&allowedCentreIds.has(r.centre_id))
+    .sort((a,b)=>Number(a.jury_number)-Number(b.jury_number)||String(a.discipline||'').localeCompare(String(b.discipline||''),'pt'));
+  box.classList.remove('hidden');
+  if(!rows.length){
+   target.innerHTML='<p class="small">Ainda não existem propostos cadastrados para os júris deste subcentro na classe seleccionada.</p>';
+   return;
+  }
+  const ninth=isNinthClass(classId);
+  const disciplineLabel=r=>!ninth?'Todas as disciplinas':r.discipline==='Matemática'?'Matemática — Ciências':r.discipline==='Língua Portuguesa'?'Língua Portuguesa — Letras':(r.discipline||'—');
+  target.innerHTML='<div style="overflow:auto"><table><thead><tr><th>Júri</th><th>'+(ninth?'Disciplina de referência':'Aplicação')+'</th><th>Propostos H</th><th>Propostas M</th><th>Total</th></tr></thead><tbody>'+
+   rows.map(r=>'<tr><td>'+String(r.jury_number).padStart(2,'0')+'</td><td>'+esc(disciplineLabel(r))+'</td><td>'+Number(r.proposed_h||0)+'</td><td>'+Number(r.proposed_m||0)+'</td><td>'+(Number(r.proposed_h||0)+Number(r.proposed_m||0))+'</td></tr>').join('')+
+   '</tbody></table></div><p class="small">Propostos carregados automaticamente: '+rows.length+' registos.</p>';
+  return;
+ }
+ if(profile.role!=='central'||!el('rosterTable'))return;
+ renderRosterFilterOptions();
+ const classIdFilter=selectedDashboardClassId,centreId=el('rosterFilterCentre')?.value,disc=el('rosterFilterDiscipline')?.value,jury=el('rosterFilterJury')?.value;
+ const rows=rosterRows.filter(r=>(!classIdFilter||r.class_id===classIdFilter)&&(!centreId||r.centre_id===centreId)&&(!disc||r.discipline===disc)&&(!jury||String(r.jury_number)===jury));
+ const ninth=isNinthClass(classIdFilter);
+ el('rosterTable').innerHTML='<div style="overflow:auto"><table><tr><th>Classe</th><th>Centro/subcentro</th><th>Júri</th><th>'+(ninth?'Disciplina de referência':'Disciplina')+'</th><th>H</th><th>M</th><th>HM</th></tr>'+rows.map(r=>{const c=centres.find(x=>x.id===r.centre_id),cl=classesList.find(x=>x.id===r.class_id);return '<tr><td>'+esc(cl?.name||'')+'</td><td>'+esc(getCentreName(c,r.class_id))+'</td><td>'+String(r.jury_number).padStart(2,'0')+'</td><td>'+esc(r.discipline||(ninth?'—':'Todas'))+'</td><td>'+r.proposed_h+'</td><td>'+r.proposed_m+'</td><td>'+(Number(r.proposed_h)+Number(r.proposed_m))+'</td></tr>'}).join('')+'</table></div>';
+}
 function toggleRosterView(){el('rosterFilterPanel')?.classList.toggle('hidden');}
 function toggleRegistryView(){el('subjectsFilterPanel')?.classList.toggle('hidden');}
 function setupSubjectFilter(){}
