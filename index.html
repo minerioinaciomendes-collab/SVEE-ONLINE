@@ -1100,7 +1100,7 @@ async function enablePushNotifications(){
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 el('requestCorrection').addEventListener('change',()=>{el('correctionFields').classList.toggle('hidden',!el('requestCorrection').checked);validateEntryForm()});['correctionH','correctionM','correctionReason'].forEach(id=>el(id).addEventListener('input',validateEntryForm));
-el('date').value=new Date().toLocaleDateString('en-CA');el('partDate').value=el('date').value;el('partDate').max=el('date').value;
+const launchDateInput=el('date'),partDateInput=el('partDate'),todayLocal=new Date().toLocaleDateString('en-CA');if(launchDateInput)launchDateInput.value=todayLocal;if(partDateInput){partDateInput.value=launchDateInput?.value||todayLocal;partDateInput.max=todayLocal;}
 // Segurança: encerra a sessão após 10 minutos de inactividade,
 // inclusive quando o utilizador regressa após deixar a aplicação em segundo plano.
 const SESSION_IDLE_LIMIT = 10 * 60 * 1000;
