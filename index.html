@@ -898,10 +898,8 @@ function report(){
   if(!profile||profile.role!=='central'){printArea.innerHTML='';if(dateHost)dateHost.innerHTML='';return}
   if(!selectedDashboardClassId){printArea.innerHTML='<p>Seleccione primeiro a classe no painel inicial.</p>';if(dateHost)dateHost.innerHTML='';return}
   const classId=selectedDashboardClassId;
-  const years=[...new Set([...entries,...partEntryRows].filter(x=>x.class_id===classId).map(x=>String(x.exam_date||'').slice(0,4)).filter(x=>/^\d{4}$/.test(x)))].sort().reverse();
   const currentYear=String(new Date().getFullYear());
-  if(!years.includes(currentYear))years.unshift(currentYear);
-  if(!years.includes('2026'))years.push('2026');
+  const years=[...new Set([...entries,...partEntryRows].filter(x=>x.class_id===classId).map(x=>String(x.exam_date||'').slice(0,4)).filter(x=>/^\d{4}$/.test(x)).concat([currentYear,'2026']))].sort().reverse();
   const previousYear=yearSelect?.value||'2026';
   if(yearSelect){yearSelect.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');yearSelect.value=years.includes(previousYear)?previousYear:(years.includes('2026')?'2026':years[0]||currentYear)}
   const year=yearSelect?.value||currentYear,subject=v('fs');
